@@ -158,14 +158,20 @@ function lobbyView(me) {
     if (searching) {
       text = humans >= 4 ? "¡Sala completa! Empezando…" : "Buscando jugadores. Si no aparece nadie, puedes empezar ya con la IA.";
       buttons.push({ id: "start", label: "Empezar con IA" }, { id: "unsearch", label: "Dejar de buscar", kind: "alt" });
+    } else if (ONL.kind === "friends") {
+      text = humans >= 4 ? "¡Mesa completa! Empezando…" : `Mesa privada. Invita a tus amigos (${humans} de 4). Los huecos libres los juega la IA.`;
+      if (humans < 4) buttons.push({ id: "share", label: "Invitar por WhatsApp" });
+      buttons.push({ id: "start", label: humans >= 4 ? "Empezar" : "Empezar con IA", kind: humans < 4 ? "alt" : "" });
     } else {
-      text = humans > 1 ? "Ya estáis. Busca rivales o empezad con la IA en los huecos libres." : "Comparte el código con tu pareja para que entre.";
-      if (humans <= 2) buttons.push({ id: "search", label: "Buscar rivales" });
-      buttons.push({ id: "start", label: "Empezar con IA", kind: humans <= 2 ? "alt" : "" });
+      text = humans > 1 ? "Ya estáis. Busca rivales o empezad con la IA en los huecos libres." : "Invita a tu compañero para que entre.";
+      if (humans < 2) buttons.push({ id: "share", label: "Invitar por WhatsApp" });
+      if (humans <= 2) buttons.push({ id: "search", label: "Buscar rivales", kind: humans < 2 ? "alt" : "" });
+      buttons.push({ id: "start", label: "Empezar con IA", kind: "alt" });
     }
     buttons.push({ id: "leave", label: "Salir", kind: "alt" });
   } else {
     text = searching ? "El anfitrión está buscando jugadores…" : "Esperando a que el anfitrión empiece…";
+    if (!searching && humans < 4) buttons.push({ id: "share", label: "Invitar por WhatsApp", kind: "alt" });
     buttons.push({ id: "leave", label: "Salir", kind: "alt" });
   }
   return { code: ONL ? ONL.code.toUpperCase() : "", rows, text, buttons, reyes: normReyes(l.reyes || REYES) };
@@ -578,10 +584,10 @@ async function playAI() {
   hideHome(); $("over").hidden = true; $("help").hidden = true;
   run();
 }
-function startHost(code, openNow) {
+function startHost(code, openNow, kind) {
   abortAll();
   MODE = "host";
-  ONL = { role: "host", code, seat: 0, lobby: null, unsubs: [], cancels: [], last: {}, bt: 0, auto: 0, merging: false, searching: false, lastSign: {}, signT: {}, signInit: false };
+  ONL = { role: "host", kind: kind || "pair", code, seat: 0, lobby: null, unsubs: [], cancels: [], last: {}, bt: 0, auto: 0, merging: false, searching: false, lastSign: {}, signT: {}, signInit: false };
   ONL.cancels.push(NETIO.onHostDisconnect(code));
   ONL.unsubs.push(NETIO.watchLobby(code, onHostLobby), NETIO.watchAnswers(code, onAnswers));
   resetG([0]); G.lobby = true;
@@ -589,12 +595,23 @@ function startHost(code, openNow) {
   render();
   if (openNow) startSearch();
 }
-async function createPair() {
+// kind: "pair" (tú y tu compañero buscáis rivales) o "friends" (mesa privada para 4 amigos).
+async function createRoomAs(kind) {
   MYNAME = cleanName($("nick").value) || "Jugador"; saveNick(MYNAME);
   const n = await ensureNet(); if (!n) return;
   const code = genCode();
   try { await n.createRoom(code, MYNAME, PREF_REYES); } catch (e) { console.error(e); homeMsg("No se pudo crear la sala. Inténtalo de nuevo."); return; }
-  await leaveOnline(); setReyes(PREF_REYES); startHost(code, false);
+  await leaveOnline(); setReyes(PREF_REYES); startHost(code, false, kind);
+}
+const createPair = () => createRoomAs("pair");
+const createFriends = () => createRoomAs("friends");
+function inviteLink() { return location.origin + location.pathname + "?sala=" + (ONL ? ONL.code : ""); }
+async function shareInvite() {
+  if (!ONL) return;
+  const url = inviteLink();
+  const txt = `¡Vente a jugar al mus conmigo! (${reyesTxt(REYES)}) Entra aquí: ${url}`;
+  if (navigator.share) { try { await navigator.share({ title: "Mus", text: txt }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
 }
 async function quickMatch() {
   MYNAME = cleanName($("nick").value) || "Jugador"; saveNick(MYNAME);
@@ -735,6 +752,7 @@ function onHostLobby(l) {
     render();
     clearTimeout(ONL.auto);
     const n = Object.keys(seats).length;
+    if (ONL.kind === "friends" && n >= 4) ONL.auto = setTimeout(startOnlineGame, AUTO_FULL_MS);
     if (ONL.searching) {
       NETIO.setOpen(ONL.code, { t: ONL.openT, free: 4 - n, reyes: REYES }).catch(() => {});
       if (n >= 4) ONL.auto = setTimeout(startOnlineGame, AUTO_FULL_MS);
@@ -829,6 +847,7 @@ function replaceWithAI(seat, removed) {
 }
 function lobbyButton(id) {
   if (id === "leave") return toHome();
+  if (id === "share") return shareInvite();
   if (MODE !== "host") return;
   if (id === "start") return startOnlineGame();
   if (id === "search") return startSearch();
@@ -900,6 +919,7 @@ $("toHome").onclick = () => toHome();
 $("hAI").onclick = playAI;
 $("hPair").onclick = createPair;
 $("hQuick").onclick = quickMatch;
+$("hFriends").onclick = createFriends;
 $("hJoin").onclick = joinByCode;
 $("leaveOver").onclick = () => toHome();
 $("again").onclick = () => { if (MODE === "host") restartOnline(); else playAI(); };
@@ -929,5 +949,5 @@ $("hReyes").addEventListener("click", (e) => {
 const urlCode = (params.get("sala") || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 if (urlCode) $("hCode").value = urlCode;
 paint(blankView("", 0));
-showHome();
+showHome(urlCode ? `Te han invitado a la sala ${urlCode.toUpperCase()}. Pon tu nombre y pulsa «Unirme».` : "");
 

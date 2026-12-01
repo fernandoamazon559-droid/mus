@@ -123,6 +123,16 @@ h3{font-family:var(--f-display);font-weight:400;font-size:16px;color:var(--brass
 .join{display:flex;gap:8px}
 input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid var(--muted);background:rgba(0,0,0,.25);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;user-select:text;-webkit-user-select:text}
 .join .btn{flex:0 0 auto}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:0;border-radius:18px;padding:14px 10px 12px;cursor:pointer;color:var(--ink);font:inherit;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(0,0,0,.25));box-shadow:inset 0 0 0 1.5px rgba(224,169,63,.45),0 4px 14px rgba(0,0,0,.3)}
+.mode:active{transform:scale(.98)}
+.mode .mi{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--brass)}
+.mode .mi svg{width:30px;height:30px;fill:#2a1a05}
+.mode b{font-family:var(--f-display);font-weight:400;font-size:21px;color:var(--brass);line-height:1.1}
+.mode i{font-style:normal;font-size:12.5px;color:var(--muted);line-height:1.25}
+.mode.m-pair{grid-column:1/3;flex-direction:row;text-align:left;gap:14px;padding:14px 16px}
+.mode.m-pair b{font-size:26px}
+.m-pair .mt{display:flex;flex-direction:column;gap:2px}
 .seg{display:flex;gap:6px;padding:4px;border-radius:14px;background:rgba(0,0,0,.25)}
 .seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--brass);color:var(--bg)}
@@ -190,10 +200,11 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
     <label>Modalidad</label>
     <div class="seg" id="hReyes" role="group" aria-label="Modalidad"><button type="button" data-r="8" aria-pressed="true">8 reyes</button><button type="button" data-r="4" aria-pressed="false">4 reyes</button></div>
     <small>Con 8 reyes los 3 cuentan como reyes y los 2 como ases. En la partida rápida solo te juntamos con gente que eligió lo mismo.</small>
-    <button class="btn" id="hQuick">Partida rápida</button>
-    <small>Te une con otros jugadores. Si no hay nadie, entra la IA.</small>
-    <button class="btn" id="hPair">Jugar en pareja</button>
-    <small>Crea un equipo con un amigo y buscad rivales juntos.</small>
+    <div class="modes">
+      <button class="mode m-pair" id="hPair"><span class="mi"><svg viewBox="0 0 48 48"><circle cx="17" cy="15" r="7"/><circle cx="31" cy="15" r="7"/><path d="M4 40c0-8 6-13 13-13s13 5 13 13zM18 40c0-8 6-13 13-13s13 5 13 13z"/></svg></span><span class="mt"><b>Parejas</b><i>Tú y tu compañero contra otra pareja</i></span></button>
+      <button class="mode m-quick" id="hQuick"><span class="mi"><svg viewBox="0 0 48 48"><path d="M27 3 9 27h13l-3 18 20-26H26z"/></svg></span><b>Rápida</b><i>Te juntamos con otros jugadores</i></button>
+      <button class="mode m-friends" id="hFriends"><span class="mi"><svg viewBox="0 0 48 48"><circle cx="24" cy="12" r="6"/><circle cx="10" cy="20" r="5"/><circle cx="38" cy="20" r="5"/><path d="M12 42c0-7 5-12 12-12s12 5 12 12zM1 40c0-6 4-10 9-10 2 0 4 .6 5.5 1.7C12.5 34 11 37 11 40zM47 40c0-6-4-10-9-10-2 0-4 .6-5.5 1.7 3 2.3 4.5 5.3 4.5 8.3z"/></svg></span><b>3 Amigos</b><i>Mesa privada: invita a tres amigos</i></button>
+    </div>
     <label for="hCode">Tengo un código</label>
     <div class="join"><input id="hCode" maxlength="8" placeholder="Código de sala" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn alt" id="hJoin">Unirme</button></div>
     <button class="btn alt" id="hAI">Jugar contra la IA</button>
