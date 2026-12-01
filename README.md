@@ -57,3 +57,12 @@ En iPhone: Safari → Compartir → **Añadir a pantalla de inicio**.
 ## Cantidad de la apuesta
 Al envidar eliges cuántas piedras (2 a 30) y al subir eliges a cuánto (hasta 40), con los botones −5, −, +, +5. "Atrás" vuelve a las opciones. Si se acaba el tiempo, vuelve atrás y se aplica la respuesta por defecto.
 
+
+## 8 reyes o 4 reyes
+En la pantalla de inicio se elige la modalidad (se recuerda en el móvil):
+- **8 reyes**: los 3 cuentan como reyes y los 2 como ases.
+- **4 reyes**: cada carta es lo que es.
+
+La partida rápida y la búsqueda de rivales solo juntan salas con la misma modalidad. Las salas por código
+juegan siempre con la modalidad de quien las creó; quien entra con el código la ve en la sala.
+No hace falta cambiar las reglas de Firebase.

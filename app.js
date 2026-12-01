@@ -4,7 +4,9 @@
 // ==LOGIC==
 const SUITS=['oros','copas','espadas','bastos'];
 const NUMS=[1,2,3,4,5,6,7,10,11,12];
-const rk=c=>c.n===3?12:c.n===2?1:c.n;
+// Modalidad: 8 reyes (los 3 cuentan como reyes y los 2 como ases) o 4 reyes (cada carta es lo que es).
+let REYES=8;
+const rk=c=>REYES===8?(c.n===3?12:c.n===2?1:c.n):c.n;
 const val=c=>{const r=rk(c);return r>=10?10:r;};
 const teamOf=s=>s%2;
 function newDeck(){const d=[];for(const s of SUITS)for(const n of NUMS)d.push({n,s});return d;}
@@ -113,6 +115,9 @@ let ONL = null;              // sala actual
 let NETIO = null;            // capa de red
 let LASTV = null, SEL = new Set(), SELID = "", ANSWERED = "", PICK = false, LASTDEAL = -1, LASTBUBSIG = "";
 let MYNAME = "Jugador";
+let PREF_REYES = 8;          // modalidad elegida en la pantalla de inicio
+const normReyes = (v) => (+v === 4 ? 4 : 8);
+const reyesTxt = (r) => `${r} reyes`;
 const UNTIL = {}, SIGNEXP = {};
 let AMT = 2, AMTID = "";
 let SIGN_CD = 0;
@@ -163,7 +168,7 @@ function lobbyView(me) {
     text = searching ? "El anfitrión está buscando jugadores…" : "Esperando a que el anfitrión empiece…";
     buttons.push({ id: "leave", label: "Salir", kind: "alt" });
   }
-  return { code: ONL ? ONL.code.toUpperCase() : "", rows, text, buttons };
+  return { code: ONL ? ONL.code.toUpperCase() : "", rows, text, buttons, reyes: normReyes(l.reyes || REYES) };
 }
 function makeView(me) {
   const pr = G.prompts[me] || null;
@@ -180,20 +185,20 @@ function makeView(me) {
     prompt: pr ? { id: pr.id, text: pr.text, options: pr.options, discard: pr.discard, amount: pr.amount, total: pr.total || 0, left: pr.total ? Math.max(0, pr.deadline - Date.now()) : 0 } : null,
     canSign: !!ONL && !G.lobby && !G.final && G.humans.includes(me) && G.humans.includes((me + 2) % 4),
     signs: G.signs.filter((s) => s.to.includes(me) && Date.now() - s.t < 15000).slice(-2).map((s) => ({ id: s.id, who: s.who, text: s.text, caught: s.caught && s.to[0] !== me, ttl: 15000 - (Date.now() - s.t) })),
-    final: G.final, winner: G.winner, deal: DEALSEQ, online: ONL ? ONL.code : "", names: namesFor(),
+    final: G.final, winner: G.winner, deal: DEALSEQ, online: ONL ? ONL.code : "", names: namesFor(), reyes: REYES,
     lobby: G.lobby ? lobbyView(me) : null,
     hands: G.hands.map((h, s) => (s === me || G.reveal ? h : h.map(() => null))),
   };
 }
 function blankView(msg, me) {
-  return { me: me === undefined ? 2 : me, scores: [0, 0], mano: 0, lance: "", mus: false, bub: {}, lastBub: -1, stake: "", reveal: false, recap: [], deck: 0, status: msg, prompt: null, final: false, winner: -1, deal: -1, online: ONL ? ONL.code : "", names: ["", "", "", ""], lobby: null, canSign: false, signs: [], hands: [[], [], [], []] };
+  return { me: me === undefined ? 2 : me, scores: [0, 0], mano: 0, lance: "", mus: false, bub: {}, lastBub: -1, stake: "", reveal: false, recap: [], deck: 0, status: msg, prompt: null, final: false, winner: -1, deal: -1, online: ONL ? ONL.code : "", names: ["", "", "", ""], reyes: REYES, lobby: null, canSign: false, signs: [], hands: [[], [], [], []] };
 }
 
 /* ---------- dibujo ---------- */
 function cardHTML(c, o = {}) {
   const n = +c.n, s = SUITS.includes(c.s) ? c.s : "oros";
   const fig = { 10: "Sota", 11: "Caballo", 12: "Rey" }[n];
-  const sub = n === 3 ? "como rey" : n === 2 ? "como as" : "";
+  const sub = REYES !== 8 ? "" : n === 3 ? "como rey" : n === 2 ? "como as" : "";
   return `<div class="card ${s}${o.mini ? " mini" : ""}${o.sel ? " sel" : ""}"${o.i !== undefined ? ` data-i="${o.i}"` : ""}><span class="n">${n}</span><span class="mid">${SUIT_SVG[s]}<span class="lab">${fig || sub}</span></span><span class="n b">${n}</span></div>`;
 }
 function handInfo(h) {
@@ -224,10 +229,11 @@ function buttonsHTML(list) {
 }
 function paint(V) {
   LASTV = V;
+  if (V.reyes) setReyes(V.reyes);
   const me = (+V.me) & 3, mine = teamOf(me);
   $("s0").textContent = V.scores[mine]; $("s1").textContent = V.scores[1 - mine];
   $("t0").style.width = Math.min(100, V.scores[mine] / 40 * 100) + "%"; $("t1").style.width = Math.min(100, V.scores[1 - mine] / 40 * 100) + "%";
-  $("sub").textContent = V.online ? "sala " + String(V.online).toUpperCase() : "a 40 piedras";
+  $("sub").textContent = (V.online ? "sala " + String(V.online).toUpperCase() : "a 40 piedras") + " · " + reyesTxt(REYES);
   const seq = ["grande", "chica", "pares", "juego"];
   const cur = V.lance === "punto" ? "juego" : V.lance;
   const ci = seq.indexOf(cur);
@@ -243,7 +249,7 @@ function paint(V) {
   let h = "";
   if (V.lobby) {
     const L = V.lobby;
-    $("table").innerHTML = `<div class="lobbybox"><div class="c-deck">Código de sala</div><div class="code">${esc(L.code)}</div>${L.rows.map((r) => `<div class="lrow ${r.team}"><span>${esc(r.label)}</span><b class="${r.empty ? "empty" : ""}">${esc(r.name)}</b></div>`).join("")}</div>`;
+    $("table").innerHTML = `<div class="lobbybox"><div class="c-deck">Código de sala</div><div class="code">${esc(L.code)}</div><div class="c-deck">Se juega con ${esc(reyesTxt(L.reyes))}</div>${L.rows.map((r) => `<div class="lrow ${r.team}"><span>${esc(r.label)}</span><b class="${r.empty ? "empty" : ""}">${esc(r.name)}</b></div>`).join("")}</div>`;
     h = `<p class="say">${esc(L.text)}</p>` + buttonsHTML(L.buttons);
   } else {
     const own = (V.hands[me] || []).filter(Boolean);
@@ -565,10 +571,10 @@ async function leaveOnline(removeRoom) {
   } catch (e) {}
 }
 async function toHome(msg) {
-  abortAll(); await leaveOnline(); resetG([0]); LASTV = null; showHome(msg);
+  abortAll(); await leaveOnline(); setReyes(PREF_REYES); resetG([0]); LASTV = null; showHome(msg);
 }
 async function playAI() {
-  abortAll(); await leaveOnline(); resetG([0]); MODE = "solo";
+  abortAll(); await leaveOnline(); setReyes(PREF_REYES); resetG([0]); MODE = "solo";
   hideHome(); $("over").hidden = true; $("help").hidden = true;
   run();
 }
@@ -587,8 +593,8 @@ async function createPair() {
   MYNAME = cleanName($("nick").value) || "Jugador"; saveNick(MYNAME);
   const n = await ensureNet(); if (!n) return;
   const code = genCode();
-  try { await n.createRoom(code, MYNAME); } catch (e) { console.error(e); homeMsg("No se pudo crear la sala. Inténtalo de nuevo."); return; }
-  await leaveOnline(); startHost(code, false);
+  try { await n.createRoom(code, MYNAME, PREF_REYES); } catch (e) { console.error(e); homeMsg("No se pudo crear la sala. Inténtalo de nuevo."); return; }
+  await leaveOnline(); setReyes(PREF_REYES); startHost(code, false);
 }
 async function quickMatch() {
   MYNAME = cleanName($("nick").value) || "Jugador"; saveNick(MYNAME);
@@ -596,20 +602,21 @@ async function quickMatch() {
   homeMsg("Buscando partida…");
   try {
     const open = await n.getOpen();
-    const cands = Object.keys(open).filter((c) => Date.now() - (open[c].t || 0) < 15 * 60 * 1000).sort((a, b) => (open[a].t || 0) - (open[b].t || 0));
+    // Solo salas que juegan con la misma modalidad (8 o 4 reyes) que ha elegido este jugador.
+    const cands = Object.keys(open).filter((c) => normReyes(open[c].reyes) === PREF_REYES && Date.now() - (open[c].t || 0) < 15 * 60 * 1000).sort((a, b) => (open[a].t || 0) - (open[b].t || 0));
     for (const c of cands) {
       const l = await n.getLobby(c);
-      if (!l || l.state !== "open") continue;
+      if (!l || l.state !== "open" || normReyes(l.reyes) !== PREF_REYES) continue;
       const seats = seatsOf(l);
       for (const s of [2, 1, 3]) {
         if (seats[s]) continue;
         const ok = await n.claimSeat(c, s, { uid: n.uid, name: MYNAME, by: n.uid });
-        if (ok) { await leaveOnline(); joinAsGuest(c, s); return; }
+        if (ok) { await leaveOnline(); setReyes(PREF_REYES); joinAsGuest(c, s); return; }
       }
     }
     const code = genCode();
-    await n.createRoom(code, MYNAME);
-    await leaveOnline(); startHost(code, true);
+    await n.createRoom(code, MYNAME, PREF_REYES);
+    await leaveOnline(); setReyes(PREF_REYES); startHost(code, true);
   } catch (e) { console.error(e); homeMsg("No se pudo buscar partida. Inténtalo de nuevo."); }
 }
 async function joinByCode() {
@@ -624,7 +631,8 @@ async function joinByCode() {
     const seats = seatsOf(l);
     for (const s of [2, 1, 3]) {
       if (seats[s]) continue;
-      if (await n.claimSeat(code, s, { uid: n.uid, name: MYNAME, by: n.uid })) { await leaveOnline(); joinAsGuest(code, s); return; }
+      // Con código se juega con la modalidad que eligió quien creó la sala.
+      if (await n.claimSeat(code, s, { uid: n.uid, name: MYNAME, by: n.uid })) { await leaveOnline(); setReyes(normReyes(l.reyes)); joinAsGuest(code, s); return; }
     }
     homeMsg("La sala está completa.");
   } catch (e) { console.error(e); homeMsg("No se pudo entrar en la sala."); }
@@ -641,6 +649,7 @@ function joinAsGuest(code, seat) {
 function onGuestLobby(l) {
   if (!ONL || ONL.role !== "guest") return;
   ONL.lobby = l;
+  if (l) setReyes(normReyes(l.reyes));
   if (l && l.redirect && l.redirect.to && !ONL.following) { ONL.following = true; followTo(l.redirect.to); return; }
   if (!l || l.state === "ended") { toHome("La sala se ha cerrado."); return; }
   const seats = seatsOf(l);
@@ -727,7 +736,7 @@ function onHostLobby(l) {
     clearTimeout(ONL.auto);
     const n = Object.keys(seats).length;
     if (ONL.searching) {
-      NETIO.setOpen(ONL.code, { t: ONL.openT, free: 4 - n }).catch(() => {});
+      NETIO.setOpen(ONL.code, { t: ONL.openT, free: 4 - n, reyes: REYES }).catch(() => {});
       if (n >= 4) ONL.auto = setTimeout(startOnlineGame, AUTO_FULL_MS);
       else if (n >= 2) ONL.auto = setTimeout(startOnlineGame, AUTO_IDLE_MS);
     }
@@ -742,7 +751,7 @@ async function startSearch() {
   ONL.searching = true; ONL.openT = Date.now();
   try {
     await NETIO.setLobby(ONL.code, { state: "open" });
-    await NETIO.setOpen(ONL.code, { t: ONL.openT, free: 4 - Object.keys(seats).length });
+    await NETIO.setOpen(ONL.code, { t: ONL.openT, free: 4 - Object.keys(seats).length, reyes: REYES });
   } catch (e) { console.error(e); }
   ONL.unsubs.push(NETIO.watchOpen(onOpen));
   render();
@@ -756,7 +765,7 @@ async function stopSearch() {
 async function onOpen(map) {
   if (!ONL || ONL.role !== "host" || !ONL.searching || ONL.merging || !G.lobby) return;
   const mine = ONL.code;
-  const cands = Object.keys(map).filter((c) => c < mine && Date.now() - (map[c].t || 0) < 15 * 60 * 1000).sort((a, b) => (map[a].t || 0) - (map[b].t || 0));
+  const cands = Object.keys(map).filter((c) => c < mine && normReyes(map[c].reyes) === REYES && Date.now() - (map[c].t || 0) < 15 * 60 * 1000).sort((a, b) => (map[a].t || 0) - (map[b].t || 0));
   for (const c of cands) { if (await tryMerge(c)) return; }
 }
 async function tryMerge(T) {
@@ -767,7 +776,7 @@ async function tryMerge(T) {
     const group = Object.entries(mySeats).map(([s, v]) => ({ seat: +s, uid: v.uid, name: v.name }));
     if (group.length < 1 || group.length > 2) return false;
     const tl = await NETIO.getLobby(T);
-    if (!tl || tl.state !== "open") return false;
+    if (!tl || tl.state !== "open" || normReyes(tl.reyes) !== REYES) return false;
     const ts = seatsOf(tl), free = [0, 1, 2, 3].filter((s) => !ts[s]);
     let want;
     if (group.length === 1) { const f = [2, 1, 3].find((s) => free.includes(s)); if (f === undefined) return false; want = [f]; }
@@ -898,6 +907,25 @@ window.addEventListener("unhandledrejection", (e) => { if (e.reason === ABORT) e
 try { MYNAME = localStorage.getItem("mus-nick") || ""; } catch (e) {}
 function saveNick(v) { try { localStorage.setItem("mus-nick", v); } catch (e) {} }
 $("nick").value = MYNAME;
+function setReyes(r) {
+  r = normReyes(r);
+  if (r === REYES) return;
+  REYES = r;
+  const li = $("ruleReyes");
+  if (li) li.textContent = r === 8
+    ? "Se juega con 8 reyes: los 3 valen como reyes y los 2 como ases. Rey, caballo y sota valen 10; el resto, su número; el as, 1."
+    : "Se juega con 4 reyes: cada carta vale lo que es (el 3 es un 3 y el 2 es un 2). Rey, caballo y sota valen 10; el resto, su número; el as, 1.";
+}
+function paintReyesPick() {
+  document.querySelectorAll("#hReyes button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.r === PREF_REYES)));
+}
+try { PREF_REYES = normReyes(localStorage.getItem("mus-reyes") || 8); } catch (e) {}
+REYES = 0; setReyes(PREF_REYES); paintReyesPick();
+$("hReyes").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-r]"); if (!b) return;
+  PREF_REYES = normReyes(b.dataset.r); setReyes(PREF_REYES); paintReyesPick();
+  try { localStorage.setItem("mus-reyes", String(PREF_REYES)); } catch (e) {}
+});
 const urlCode = (params.get("sala") || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 if (urlCode) $("hCode").value = urlCode;
 paint(blankView("", 0));

@@ -25,9 +25,9 @@ export default async function createNet() {
       uid = cred.user.uid;
       return uid;
     },
-    async createRoom(code, name) {
+    async createRoom(code, name, reyes) {
       await set(r(`rooms/${code}/hostUid`), uid);
-      await set(r(`rooms/${code}/lobby`), { state: "lobby", t: Date.now(), seats: { 0: { uid, name, by: uid } } });
+      await set(r(`rooms/${code}/lobby`), { state: "lobby", t: Date.now(), reyes: reyes === 4 ? 4 : 8, seats: { 0: { uid, name, by: uid } } });
     },
     watchLobby(code, cb) { return onValue(r(`rooms/${code}/lobby`), (s) => cb(s.val())); },
     async getLobby(code) { return (await get(r(`rooms/${code}/lobby`))).val(); },

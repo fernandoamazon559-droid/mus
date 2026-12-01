@@ -123,6 +123,9 @@ h3{font-family:var(--f-display);font-weight:400;font-size:16px;color:var(--brass
 .join{display:flex;gap:8px}
 input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid var(--muted);background:rgba(0,0,0,.25);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;user-select:text;-webkit-user-select:text}
 .join .btn{flex:0 0 auto}
+.seg{display:flex;gap:6px;padding:4px;border-radius:14px;background:rgba(0,0,0,.25)}
+.seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brass);color:var(--bg)}
 .netmsg{color:var(--brass);min-height:1.2em;margin:0}
 .sheet[hidden],.home[hidden]{display:none!important}
 .who{font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);opacity:.85}
@@ -184,6 +187,9 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
     <p class="tag">El mus de toda la vida, en el móvil.</p>
     <label for="nick">Tu nombre</label>
     <input id="nick" maxlength="14" placeholder="Cómo te ven los demás" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <label>Modalidad</label>
+    <div class="seg" id="hReyes" role="group" aria-label="Modalidad"><button type="button" data-r="8" aria-pressed="true">8 reyes</button><button type="button" data-r="4" aria-pressed="false">4 reyes</button></div>
+    <small>Con 8 reyes los 3 cuentan como reyes y los 2 como ases. En la partida rápida solo te juntamos con gente que eligió lo mismo.</small>
     <button class="btn" id="hQuick">Partida rápida</button>
     <small>Te une con otros jugadores. Si no hay nadie, entra la IA.</small>
     <button class="btn" id="hPair">Jugar en pareja</button>
@@ -207,7 +213,7 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
     <h3>Reglas rápidas</h3>
     <ul>
       <li>Baraja de 40 cartas. Juegas con tu compañero (arriba) contra los dos rivales. Gana la primera pareja que llega a 40.</li>
-      <li>Los 3 valen como reyes y los 2 como ases. Rey, caballo y sota valen 10; el resto, su número; el as, 1.</li>
+      <li id="ruleReyes">Se juega con 8 reyes: los 3 valen como reyes y los 2 como ases. Rey, caballo y sota valen 10; el resto, su número; el as, 1.</li>
       <li><b>Mus:</b> por turno se dice «mus» o «no hay mus». Con mus se descartan cartas y se reparten otras. Con «no hay mus» empiezan los lances.</li>
       <li><b>Grande:</b> gana la mejor mano de cartas altas. <b>Chica:</b> la de cartas bajas.</li>
       <li><b>Pares:</b> pareja (1), medias (2) o dúplex (3). Solo apuestan quienes tienen.</li>
