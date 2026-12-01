@@ -128,7 +128,6 @@ button{font:inherit;color:inherit}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
 @keyframes deal{from{translate:0 -30px;scale:.9;opacity:0}to{translate:0 0;scale:1;opacity:1}}
 /* ===== mesa estilo app de partida: marcador arriba, tapete a pantalla completa, botones de colores abajo ===== */
-.top{gap:6px;align-items:stretch}
 .tpill{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px 9px;border-radius:12px;font-weight:700;overflow:hidden}
 .tpill.us{background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 2px var(--us);color:var(--us)}
 .tpill.them{background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 2px var(--them);color:var(--them)}
@@ -139,7 +138,6 @@ button{font:inherit;color:inherit}
 .lbadge{background:rgba(0,0,0,.3);border:2px solid var(--lc,var(--brass));color:#fff;font:400 15px var(--f-display);padding:4px 12px;border-radius:10px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .lbadge.l-grande{--lc:var(--oro)} .lbadge.l-chica{--lc:var(--copa)} .lbadge.l-pares{--lc:var(--espada)} .lbadge.l-juego,.lbadge.l-punto{--lc:var(--basto)}
 .tmid small{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
-.lances,.palos{display:none!important}
 .table{position:relative;grid-template-columns:64px 1fr 64px!important}
 .nm{color:#fff!important;text-transform:none;letter-spacing:0;font-size:12px}
 .seat .nm .who{opacity:1}
@@ -149,7 +147,7 @@ button{font:inherit;color:inherit}
 .seat.s1 .minis.hid,.seat.s3 .minis.hid{display:flex!important;flex-direction:column;align-items:center}
 .seat.s1 .minis.hid .mini,.seat.s3 .minis.hid .mini{width:46px;aspect-ratio:7.4/5}
 .seat.s1 .minis.hid .mini+.mini,.seat.s3 .minis.hid .mini+.mini{margin-top:-18px}
-.hand .card{flex:0 0 22%!important;max-width:72px;margin-left:-2%}
+.seat.s0 .hand .card{flex:0 0 19%!important;max-width:62px;margin-left:-1%}
 .seat.s0 .hand{padding-left:52px}
 .hand .card:nth-child(1){transform:rotate(-5deg) translateY(4px)} .hand .card:nth-child(2){transform:rotate(-1.5deg)}
 .hand .card:nth-child(3){transform:rotate(1.5deg)} .hand .card:nth-child(4){transform:rotate(5deg) translateY(4px)}
@@ -232,10 +230,8 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
 .card .face .cn{font:400 25px var(--f-display);fill:var(--card-ink)}
 .card .tag3{position:absolute;left:9%;bottom:4%;text-align:left;font:700 7.5px var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:#6f5c3c}
 .hand{gap:0!important;padding-top:20px!important;align-items:flex-end}
-.hand .card{flex:0 0 29.5%!important;max-width:132px;margin-left:-5.5%;transform-origin:50% 120%;border:1px solid rgba(0,0,0,.18)}
+.hand .card{margin-left:-5.5%;transform-origin:50% 120%;border:1px solid rgba(0,0,0,.18)}
 .hand .card:first-child{margin-left:0}
-.hand .card:nth-child(1){transform:rotate(-9deg) translateY(6px)} .hand .card:nth-child(2){transform:rotate(-3deg)}
-.hand .card:nth-child(3){transform:rotate(3deg)} .hand .card:nth-child(4){transform:rotate(9deg) translateY(6px)}
 .hand .card.sel{outline:3px solid var(--brass);translate:0 -16px}
 .chatb{position:absolute;z-index:5;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;background:#fff;color:#1d1d1d;font:700 12px var(--f-body);letter-spacing:0;text-transform:none;padding:5px 10px;border-radius:12px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.4);animation:pop .25s}
 .seat.s0 .chatb{top:auto;bottom:100%;margin:0 0 4px}
@@ -263,9 +259,11 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
 <body>
 <div id="app">
   <header class="top">
-    <div class="tpill us"><span>Nosotros</span><b id="s0">0</b><div class="track"><i id="t0"></i></div></div>
-    <div class="tmid"><div class="lbadge" id="lbadge">Mus</div><small id="sub">a 40 piedras</small></div>
-    <div class="tpill them"><b id="s1">0</b><span>Ellos</span><div class="track"><i id="t1"></i></div></div>
+    <div class="brand">Mus<small id="sub">a 40 piedras</small></div>
+    <div class="score">
+      <div class="team us"><div class="row"><span>Nosotros</span><b id="s0">0</b></div><div class="track"><i id="t0"></i></div></div>
+      <div class="team them"><div class="row"><span>Ellos</span><b id="s1">0</b></div><div class="track"><i id="t1"></i></div></div>
+    </div>
     <button class="iconbtn" id="helpBtn" aria-label="Menú y reglas">≡</button>
   </header>
   <div class="palos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>

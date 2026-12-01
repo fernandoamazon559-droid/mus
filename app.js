@@ -33,15 +33,16 @@ function lanceKey(l,h){
   if(l==='punto')return total(h);
   return null;
 }
-function lanceWinner(l,hands,mano){
+// only: asientos que han dicho «tengo» (en pares y juego). Quien dijo «no tengo» no cuenta aunque tenga.
+function lanceWinner(l,hands,mano,only){
   let best=null,seat=-1;
-  for(let i=0;i<4;i++){const s=(mano+i)%4;const k=lanceKey(l,hands[s]);if(k===null)continue;if(best===null||k>best){best=k;seat=s;}}
+  for(let i=0;i<4;i++){const s=(mano+i)%4;if(only&&!only.includes(s))continue;const k=lanceKey(l,hands[s]);if(k===null)continue;if(best===null||k>best){best=k;seat=s;}}
   return seat;
 }
-function lancePoints(l,hands,team,accepted){
+function lancePoints(l,hands,team,accepted,only){
   if(l==='pares'||l==='juego'){
     let p=0;
-    for(let s=0;s<4;s++){if(teamOf(s)!==team)continue;const i=l==='pares'?paresInfo(hands[s]):juegoInfo(hands[s]);if(i)p+=i.pts;}
+    for(let s=0;s<4;s++){if(teamOf(s)!==team||(only&&!only.includes(s)))continue;const i=l==='pares'?paresInfo(hands[s]):juegoInfo(hands[s]);if(i)p+=i.pts;}
     return p+accepted;
   }
   return accepted>0?accepted:1;
@@ -126,7 +127,7 @@ const sleep = (ms) => { const t = TOKEN; return new Promise((res, rej) => setTim
 const think = () => sleep(550 + Math.random() * 450);
 const G = {};
 function resetG(humans) {
-  Object.assign(G, { scores: [0, 0], mano: Math.floor(Math.random() * 4), hands: [[], [], [], []], deck: [], discards: [], lance: "", bub: {}, lastBub: -1, stake: "", reveal: false, prompts: {}, status: "", speak: -1, recap: [], results: [], over: false, winner: -1, final: false, lobby: false, humans: humans || [0], remoteSel: {}, remoteAmt: {}, signs: [], timed: false, next: null, tally: {}, tallyPunto: false, chats: [] });
+  Object.assign(G, { scores: [0, 0], mano: Math.floor(Math.random() * 4), hands: [[], [], [], []], deck: [], discards: [], lance: "", bub: {}, lastBub: -1, stake: "", reveal: false, prompts: {}, status: "", speak: -1, recap: [], results: [], over: false, winner: -1, final: false, lobby: false, humans: humans || [0], remoteSel: {}, remoteAmt: {}, signs: [], timed: false, next: null, tally: {}, tallyPunto: false, chats: [], decl: {} });
 }
 resetG();
 const isHuman = (s) => G.humans.includes(s);
@@ -275,7 +276,7 @@ function seatHTML(V, r, pick, anim, bubNew) {
   if (r === 0) {
     const own = h.filter(Boolean);
     const cards = own.map((c, i) => cardHTML(c, { i, sel: pick && SEL.has(i) })).join("");
-    return `<div class="seat s0 ${cls}">${nm}<div class="hand${pick ? " pick" : ""}${anim ? " deal" : ""}">${cards}</div>${own.length ? `<div class="inforow"><div class="info">${handInfo(own)}</div></div>` : ""}</div>`;
+    return `<div class="seat s0 ${cls}">${nm}<div class="hand${pick ? " pick" : ""}${anim ? " deal" : ""}">${cards}</div></div>`;
   }
   const minis = h.map((c) => (c ? cardHTML(c, { mini: true }) : '<div class="card back mini"></div>')).join("");
   const hid = h.length && h.every((c) => !c);
@@ -293,9 +294,7 @@ function paint(V) {
   const me = (+V.me) & 3, mine = teamOf(me);
   $("s0").textContent = V.scores[mine]; $("s1").textContent = V.scores[1 - mine];
   $("t0").style.width = Math.min(100, V.scores[mine] / 40 * 100) + "%"; $("t1").style.width = Math.min(100, V.scores[1 - mine] / 40 * 100) + "%";
-  $("sub").textContent = (V.online ? "sala " + String(V.online).toUpperCase() : "a 40") + " · " + reyesTxt(REYES);
-  { const L = V.lobby ? "" : V.lance === "recuento" ? "recuento" : V.lance || (V.mus ? "mus" : "");
-    const lb = $("lbadge"); lb.className = "lbadge l-" + L; lb.textContent = L === "recuento" ? "Recuento" : L === "punto" ? "Punto" : L ? (LN[L] || "Mus") : V.lobby ? "Sala" : "Mus"; }
+  $("sub").textContent = (V.online ? "sala " + String(V.online).toUpperCase() : "a 40 piedras") + "\n" + reyesTxt(REYES);
   const seq = ["grande", "chica", "pares", "juego"];
   const cur = V.lance === "punto" ? "juego" : V.lance;
   const ci = seq.indexOf(cur);
@@ -428,7 +427,7 @@ function deal() {
   G.deck = shuffle(newDeck()); G.discards = []; G.hands = [[], [], [], []];
   for (let r = 0; r < 4; r++) for (const s of order()) G.hands[s].push(G.deck.pop());
   G.hands.forEach(sortHand);
-  G.bub = {}; G.lastBub = -1; G.stake = ""; G.reveal = false; G.recap = []; G.results = []; G.tally = {}; G.tallyPunto = false; G.lance = ""; G.status = "mus"; DEALSEQ++;
+  G.bub = {}; G.lastBub = -1; G.stake = ""; G.reveal = false; G.recap = []; G.results = []; G.tally = {}; G.tallyPunto = false; G.decl = {}; G.lance = ""; G.status = "mus"; DEALSEQ++;
   render();
 }
 async function musPhase() {
@@ -442,8 +441,10 @@ async function musPhase() {
       if (a === "nomus") { say(s, "¡No hay mus!"); await sleep(900); G.bub = {}; G.status = ""; return; }
       say(s, "Mus");
     }
-    await sleep(500);
-    G.bub = {};
+    // Solo se descarta cuando los cuatro han dicho mus.
+    G.status = "¡Mus de todos! Ahora se descarta."; render();
+    await sleep(900);
+    G.bub = {}; G.status = "";
     const plans = {};
     for (const s of [0, 1, 2, 3]) if (!isHuman(s)) plans[s] = aiDiscard(G.hands[s]);
     await Promise.all(G.humans.slice().map(async (s) => {
@@ -550,8 +551,22 @@ async function playLance(name) {
   G.lance = name; G.bub = {}; G.stake = ""; G.status = ""; render();
   let lname = name, eligible = order();
   if (name === "pares" || name === "juego") {
-    const has = eligible.filter((s) => lanceKey(name, G.hands[s]) !== null);
-    for (const s of eligible) { say(s, has.includes(s) ? "Tengo" : "No tengo"); await sleep(isHuman(s) ? 350 : 450); }
+    // Cada persona dice si tiene o no (puede mentir para tirarse un farol). La IA dice la verdad.
+    const has = [];
+    for (const s of eligible) {
+      const truth = lanceKey(name, G.hands[s]) !== null;
+      let yes = truth;
+      if (isHuman(s)) {
+        G.speak = s;
+        const pr = ask(s, `${LN[name]}: ¿tienes ${name === "pares" ? "pares" : "juego"}?`, [{ id: "tengo", label: "Tengo" }, { id: "notengo", label: "No tengo", kind: "alt" }]);
+        if (G.prompts[s]) G.prompts[s].def = truth ? "tengo" : "notengo";
+        yes = (await pr) === "tengo";
+      } else { G.speak = s; render(); await think(); }
+      if (yes) has.push(s);
+      say(s, yes ? "Tengo" : "No tengo"); await sleep(350);
+    }
+    G.speak = -1;
+    G.decl[name] = has.slice();
     if (name === "juego" && !has.length) { lname = "punto"; G.lance = "punto"; G.bub = {}; note("Nadie tiene juego: se juega al punto"); await sleep(700); }
     else if (!has.length) { note("Nadie tiene pares"); G.results.push({ lance: name, status: "none" }); await sleep(700); return; }
     else eligible = has;
@@ -566,7 +581,8 @@ async function playLance(name) {
     note(`${LN[lname]}: no quiero · %T${out.team}% +${out.pts}`, out.team); await sleep(900);
   } else if (out.ordago) {
     G.reveal = true; render(); await sleep(900);
-    const w = teamOf(lanceWinner(lname, G.hands, G.mano));
+    const wi = lanceWinner(lname, G.hands, G.mano, G.decl[lname]);
+    const w = wi >= 0 ? teamOf(wi) : teamOf(G.mano);
     G.scores[w] = 40; G.over = true; G.winner = w;
     note(`¡Órdago aceptado! Gana %T${w}%`, w); await sleep(900);
   } else {
@@ -579,8 +595,11 @@ async function recuento() {
   await sleep(900);
   for (const r of G.results) {
     if (r.status === "folded" || r.status === "none") continue;
-    const team = teamOf(lanceWinner(r.lance, G.hands, G.mano));
-    const pts = lancePoints(r.lance, G.hands, team, r.accepted || 0);
+    const only = G.decl[r.lance];
+    const wi = lanceWinner(r.lance, G.hands, G.mano, only);
+    if (wi < 0) { note(`${LN[r.lance]}: nadie lo tenía de verdad`); await sleep(800); continue; }
+    const team = teamOf(wi);
+    const pts = lancePoints(r.lance, G.hands, team, r.accepted || 0, only);
     addPts(team, pts, r.lance); note(`${LN[r.lance]}: %T${team}% +${pts}`, team);
     await sleep(1000);
     if (G.over) return;
@@ -907,6 +926,7 @@ function restartOnline() {
 function defaultChoice(p) {
   if (p.amount) return "back";
   const ids = p.options.map((o) => o.id);
+  if (p.def && ids.includes(p.def)) return p.def;
   for (const k of ["paso", "no", "mus", "go", "next"]) if (ids.includes(k)) return k;
   return ids[0];
 }
