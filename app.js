@@ -239,14 +239,14 @@ function paint(V) {
   const me = (+V.me) & 3, mine = teamOf(me);
   $("s0").textContent = V.scores[mine]; $("s1").textContent = V.scores[1 - mine];
   $("t0").style.width = Math.min(100, V.scores[mine] / 40 * 100) + "%"; $("t1").style.width = Math.min(100, V.scores[1 - mine] / 40 * 100) + "%";
-  $("sub").textContent = (V.online ? "sala " + String(V.online).toUpperCase() : "a 40 piedras") + " · " + reyesTxt(REYES);
+  $("sub").textContent = (V.online ? "sala " + String(V.online).toUpperCase() : "a 40 piedras") + "\n" + reyesTxt(REYES);
   const seq = ["grande", "chica", "pares", "juego"];
   const cur = V.lance === "punto" ? "juego" : V.lance;
   const ci = seq.indexOf(cur);
   $("lances").innerHTML = seq.map((l, i) => {
     const name = l === "juego" && V.lance === "punto" ? "Punto" : LN[l];
     const st = V.lance === "recuento" ? "done" : ci < 0 ? "" : i < ci ? "done" : i === ci ? "on" : "";
-    return `<div class="pill ${st}">${name}</div>`;
+    return `<div class="pill p-${l} ${st}">${name}</div>`;
   }).join("");
   const pr = V.prompt && V.prompt.id !== ANSWERED ? V.prompt : null;
   if (pr && pr.id !== SELID) { SELID = pr.id; SEL = new Set(); }
@@ -265,7 +265,7 @@ function paint(V) {
     const now = Date.now();
     const signs = (V.signs || []).filter((s) => { if (!SIGNEXP[s.id]) SIGNEXP[s.id] = now + s.ttl; return SIGNEXP[s.id] > now; })
       .map((s) => `<div class="sign${s.caught ? " caught" : ""}">${s.caught ? "Seña pillada · " : ""}${esc(s.who)}: ${esc(s.text)}</div>`).join("");
-    const center = `<div class="center">${signs ? `<div class="signbox">${signs}</div>` : ""}<div class="c-lance">${title}</div><div class="c-stake">${esc(V.stake)}</div>${V.recap && V.recap.length ? `<ul class="recap">${V.recap.map((r) => `<li class="${r.team === mine ? "us" : "them"}">${esc(r.t)}</li>`).join("")}</ul>` : ""}<div class="c-deck">Mazo ${+V.deck}</div></div>`;
+    const center = `<div class="center">${signs ? `<div class="signbox">${signs}</div>` : ""}<div class="c-lance l-${esc(V.lance === "punto" ? "juego" : V.lance)}">${title}</div><div class="c-stake">${esc(V.stake)}</div>${V.recap && V.recap.length ? `<ul class="recap">${V.recap.map((r) => `<li class="${r.team === mine ? "us" : "them"}">${esc(r.t)}</li>`).join("")}</ul>` : ""}<div class="c-deck">Mazo ${+V.deck}</div></div>`;
     $("table").innerHTML = seatHTML(V, 2, PICK, false, bubNew) + seatHTML(V, 3, PICK, false, bubNew) + center + seatHTML(V, 1, PICK, false, bubNew) + seatHTML(V, 0, PICK, anim, bubNew);
     const said = V.prompt && V.prompt.id === ANSWERED;
     h = `<p class="say">${pr ? esc(pr.text) : said ? "Enviado. Esperando…" : esc(V.status) || "&nbsp;"}</p>`;
@@ -948,6 +948,7 @@ $("hReyes").addEventListener("click", (e) => {
 });
 const urlCode = (params.get("sala") || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 if (urlCode) $("hCode").value = urlCode;
+$("suitrow").innerHTML = SUITS.map((x, i) => `<span style="--su:var(--${["oro", "copa", "espada", "basto"][i]})">${SUIT_SVG[x]}</span>`).join("");
 paint(blankView("", 0));
 showHome(urlCode ? `Te han invitado a la sala ${urlCode.toUpperCase()}. Pon tu nombre y pulsa «Unirme».` : "");
 

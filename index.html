@@ -22,6 +22,8 @@
   --brass:#e0a93f; --ink:#f2ebd8; --muted:#9db3a4; --card:#f7f1e1; --card-ink:#2a1d10;
   --us:#e0a93f; --them:#d98468; --good:#86c996; --bad:#e2765f;
   --gold:#c9921a; --red:#b8433a; --blue:#2f5d9e; --green:#3d7c3a;
+  /* palos en versión viva, para la interfaz sobre el tapete oscuro */
+  --oro:#e8b53a; --copa:#e0574b; --espada:#4f8ad8; --basto:#5cab58;
   --f-display:'Alfa Slab One',Georgia,serif; --f-body:'Karla',system-ui,-apple-system,sans-serif;
   color-scheme:dark;
 }
@@ -35,7 +37,7 @@ button{font:inherit;color:inherit}
 /* cabecera */
 .top{display:flex;align-items:center;gap:12px}
 .brand{font-family:var(--f-display);font-size:22px;color:var(--brass);line-height:1}
-.brand small{display:block;font:600 10px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.brand small{display:block;white-space:pre-line;line-height:1.35;font:600 10px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
 .score{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .team{min-width:0}
 .team .row{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
@@ -50,7 +52,16 @@ button{font:inherit;color:inherit}
 .lances{display:flex;gap:6px}
 .pill{flex:1;text-align:center;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:6px 2px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted);transition:background .3s,color .3s}
 .pill.done{color:var(--ink);background:rgba(255,255,255,.12)}
-.pill.on{background:var(--brass);color:#2a1a05}
+.pill.on{background:var(--pc,var(--brass));color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.pill.done{box-shadow:inset 0 -2px 0 var(--pc)}
+.pill.p-grande{--pc:var(--oro)} .pill.p-grande.on{color:#2a1a05;text-shadow:none}
+.pill.p-chica{--pc:var(--copa)} .pill.p-pares{--pc:var(--espada)} .pill.p-juego{--pc:var(--basto)}
+.palos{display:flex;height:4px;border-radius:2px;overflow:hidden}
+.palos i{flex:1}
+.palos i:nth-child(1){background:var(--oro)} .palos i:nth-child(2){background:var(--copa)} .palos i:nth-child(3){background:var(--espada)} .palos i:nth-child(4){background:var(--basto)}
+.c-lance.l-grande{color:var(--oro)} .c-lance.l-chica{color:var(--copa)} .c-lance.l-pares{color:var(--espada)} .c-lance.l-juego{color:var(--basto)}
+.suitrow{display:flex;justify-content:center;gap:14px;margin:-4px 0 2px}
+.suitrow svg{width:26px;height:26px}
 
 /* mesa */
 .table{flex:1;min-height:0;display:grid;grid-template-columns:72px 1fr 72px;grid-template-rows:auto 1fr auto;gap:6px;padding:10px 8px;border-radius:22px;border:6px solid var(--wood-2);background:radial-gradient(120% 90% at 50% 40%,var(--felt) 0,var(--felt-2) 100%);box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
@@ -124,11 +135,15 @@ h3{font-family:var(--f-display);font-weight:400;font-size:16px;color:var(--brass
 input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid var(--muted);background:rgba(0,0,0,.25);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;user-select:text;-webkit-user-select:text}
 .join .btn{flex:0 0 auto}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.mode{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:0;border-radius:18px;padding:14px 10px 12px;cursor:pointer;color:var(--ink);font:inherit;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(0,0,0,.25));box-shadow:inset 0 0 0 1.5px rgba(224,169,63,.45),0 4px 14px rgba(0,0,0,.3)}
+.mode{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:0;border-radius:18px;padding:14px 10px 12px;cursor:pointer;color:var(--ink);font:inherit;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(0,0,0,.25));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mc) 70%,transparent),0 4px 14px rgba(0,0,0,.3)}
 .mode:active{transform:scale(.98)}
-.mode .mi{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--brass)}
-.mode .mi svg{width:30px;height:30px;fill:#2a1a05}
-.mode b{font-family:var(--f-display);font-weight:400;font-size:21px;color:var(--brass);line-height:1.1}
+.mode{--mc:var(--brass)}
+.mode .mi{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--mc)}
+.mode .mi svg{width:30px;height:30px;fill:#fff}
+.mode b{font-family:var(--f-display);font-weight:400;font-size:21px;color:var(--mc);line-height:1.1}
+.mode.m-pair{--mc:var(--copa)} .mode.m-quick{--mc:var(--oro)} .mode.m-friends{--mc:var(--espada)}
+.mode.m-quick .mi svg{fill:#2a1a05}
+#hAI{background:color-mix(in srgb,var(--basto) 30%,transparent);box-shadow:inset 0 0 0 1.5px var(--basto)}
 .mode i{font-style:normal;font-size:12.5px;color:var(--muted);line-height:1.25}
 .mode.m-pair{grid-column:1/3;flex-direction:row;text-align:left;gap:14px;padding:14px 16px}
 .mode.m-pair b{font-size:26px}
@@ -186,6 +201,7 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
     </div>
     <button class="iconbtn" id="helpBtn" aria-label="Menú y reglas">≡</button>
   </header>
+  <div class="palos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="lances" id="lances"></div>
   <main class="table" id="table"></main>
   <section class="dock" id="dock" aria-live="polite"></section>
@@ -194,6 +210,7 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
 <div class="home" id="home">
   <div class="homebox">
     <div class="brand">Mus</div>
+    <div class="suitrow" id="suitrow" aria-hidden="true"></div>
     <p class="tag">El mus de toda la vida, en el móvil.</p>
     <label for="nick">Tu nombre</label>
     <input id="nick" maxlength="14" placeholder="Cómo te ven los demás" autocomplete="off" autocapitalize="words" spellcheck="false">
