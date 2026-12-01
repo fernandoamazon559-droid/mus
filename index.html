@@ -127,6 +127,43 @@ button{font:inherit;color:inherit}
 
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
 @keyframes deal{from{translate:0 -30px;scale:.9;opacity:0}to{translate:0 0;scale:1;opacity:1}}
+/* ===== mesa estilo app de partida: marcador arriba, tapete a pantalla completa, botones de colores abajo ===== */
+.top{gap:6px;align-items:stretch}
+.tpill{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px 9px;border-radius:12px;font-weight:700;overflow:hidden}
+.tpill.us{background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 2px var(--us);color:var(--us)}
+.tpill.them{background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 2px var(--them);color:var(--them)}
+.tpill span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.tpill b{font-family:var(--f-display);font-weight:400;font-size:22px;line-height:1;color:var(--ink)}
+.tpill .track{position:absolute;left:8px;right:8px;bottom:4px;height:3px;margin:0;background:rgba(255,255,255,.12)}
+.tmid{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:96px}
+.lbadge{background:rgba(0,0,0,.3);border:2px solid var(--lc,var(--brass));color:#fff;font:400 15px var(--f-display);padding:4px 12px;border-radius:10px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.lbadge.l-grande{--lc:var(--oro)} .lbadge.l-chica{--lc:var(--copa)} .lbadge.l-pares{--lc:var(--espada)} .lbadge.l-juego,.lbadge.l-punto{--lc:var(--basto)}
+.tmid small{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.lances,.palos{display:none!important}
+.table{position:relative;grid-template-columns:64px 1fr 64px!important}
+.nm{color:#fff!important;text-transform:none;letter-spacing:0;font-size:12px}
+.seat .nm .who{opacity:1}
+.bub{background:#fff;color:#1d1d1d;font-size:13px;padding:4px 10px;border-radius:12px;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.seat.s2 .minis .mini+.mini{margin-left:-16px}
+.seat.s2 .mini{width:40px}
+.seat.s1 .minis.hid,.seat.s3 .minis.hid{display:flex!important;flex-direction:column;align-items:center}
+.seat.s1 .minis.hid .mini,.seat.s3 .minis.hid .mini{width:46px;aspect-ratio:7.4/5}
+.seat.s1 .minis.hid .mini+.mini,.seat.s3 .minis.hid .mini+.mini{margin-top:-18px}
+.hand .card{flex:0 0 22%!important;max-width:72px;margin-left:-2%}
+.seat.s0 .hand{padding-left:52px}
+.hand .card:nth-child(1){transform:rotate(-5deg) translateY(4px)} .hand .card:nth-child(2){transform:rotate(-1.5deg)}
+.hand .card:nth-child(3){transform:rotate(1.5deg)} .hand .card:nth-child(4){transform:rotate(5deg) translateY(4px)}
+.card .face .cn{font-size:27px}
+.fabs{position:absolute;left:8px;bottom:34px;display:flex;flex-direction:column;gap:10px;z-index:4}
+.fab{width:50px;height:50px;border-radius:50%;border:2px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;color:#fff;font:800 8.5px var(--f-body);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.fab svg{width:22px;height:22px;fill:#fff}
+.fab.chat{background:var(--espada)} .fab.sig{background:#e0a93f;color:#2a1a05} .fab.sig svg{fill:#2a1a05}
+.seat.s0 .inforow .sbtn{display:none}
+.btn{border-radius:999px}
+.btn[data-id="mus"],.btn[data-id="envido"],.btn[data-id="quiero"],.btn[data-id="subir"],.btn[data-id="go"],.btn[data-id="next"]{background:var(--basto);color:#fff}
+.btn[data-id="paso"],.btn[data-id="no"],.btn[data-id="nomus"]{background:var(--copa);color:#fff}
+.btn[data-id="ordago"]{background:var(--brass);color:#2a1a05}
+.btn[data-id="back"]{background:rgba(255,255,255,.18);color:#fff}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-height:640px){.hand .card{flex-basis:64px}.c-lance{font-size:20px}}
 
@@ -226,11 +263,9 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand">Mus<small id="sub">a 40 piedras</small></div>
-    <div class="score">
-      <div class="team us"><div class="row"><span>Nosotros</span><b id="s0">0</b></div><div class="track"><i id="t0"></i></div></div>
-      <div class="team them"><div class="row"><span>Ellos</span><b id="s1">0</b></div><div class="track"><i id="t1"></i></div></div>
-    </div>
+    <div class="tpill us"><span>Nosotros</span><b id="s0">0</b><div class="track"><i id="t0"></i></div></div>
+    <div class="tmid"><div class="lbadge" id="lbadge">Mus</div><small id="sub">a 40 piedras</small></div>
+    <div class="tpill them"><b id="s1">0</b><span>Ellos</span><div class="track"><i id="t1"></i></div></div>
     <button class="iconbtn" id="helpBtn" aria-label="Menú y reglas">≡</button>
   </header>
   <div class="palos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>

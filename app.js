@@ -195,7 +195,7 @@ function makeView(me) {
     lobby: G.lobby ? lobbyView(me) : null,
     tally: G.next ? { t: G.tally, punto: G.tallyPunto } : null,
     chats: G.chats.filter((c) => Date.now() - c.t < CHAT_MS).map((c) => ({ id: c.id, seat: c.seat, text: c.text, ttl: CHAT_MS - (Date.now() - c.t) })),
-    canChat: !!ONL && !G.lobby && !G.final && G.humans.includes(me) && G.humans.length > 1,
+    canChat: !G.lobby && !G.final && G.humans.includes(me),
     next: G.next ? { id: G.next.id, total: G.next.total, left: Math.max(0, G.next.at - Date.now()) } : null,
     hands: G.hands.map((h, s) => (s === me || G.reveal ? h : h.map(() => null))),
   };
@@ -275,10 +275,11 @@ function seatHTML(V, r, pick, anim, bubNew) {
   if (r === 0) {
     const own = h.filter(Boolean);
     const cards = own.map((c, i) => cardHTML(c, { i, sel: pick && SEL.has(i) })).join("");
-    return `<div class="seat s0 ${cls}">${nm}<div class="hand${pick ? " pick" : ""}${anim ? " deal" : ""}">${cards}</div>${own.length ? `<div class="inforow"><div class="info">${handInfo(own)}</div>${V.canChat ? '<button class="sbtn chat" id="chatBtn">Hablar</button>' : ""}${V.canSign ? '<button class="sbtn" id="signBtn">Señas</button>' : ""}</div>` : ""}</div>`;
+    return `<div class="seat s0 ${cls}">${nm}<div class="hand${pick ? " pick" : ""}${anim ? " deal" : ""}">${cards}</div>${own.length ? `<div class="inforow"><div class="info">${handInfo(own)}</div></div>` : ""}</div>`;
   }
   const minis = h.map((c) => (c ? cardHTML(c, { mini: true }) : '<div class="card back mini"></div>')).join("");
-  return `<div class="seat s${r} ${cls}">${nm}<div class="minis">${minis}</div></div>`;
+  const hid = h.length && h.every((c) => !c);
+  return `<div class="seat s${r} ${cls}">${nm}<div class="minis${hid ? " hid" : ""}">${minis}</div></div>`;
 }
 function buttonsHTML(list) {
   return '<div class="btns">' + list.map((o) => {
@@ -292,7 +293,9 @@ function paint(V) {
   const me = (+V.me) & 3, mine = teamOf(me);
   $("s0").textContent = V.scores[mine]; $("s1").textContent = V.scores[1 - mine];
   $("t0").style.width = Math.min(100, V.scores[mine] / 40 * 100) + "%"; $("t1").style.width = Math.min(100, V.scores[1 - mine] / 40 * 100) + "%";
-  $("sub").textContent = (V.online ? "sala " + String(V.online).toUpperCase() : "a 40 piedras") + "\n" + reyesTxt(REYES);
+  $("sub").textContent = (V.online ? "sala " + String(V.online).toUpperCase() : "a 40") + " · " + reyesTxt(REYES);
+  { const L = V.lobby ? "" : V.lance === "recuento" ? "recuento" : V.lance || (V.mus ? "mus" : "");
+    const lb = $("lbadge"); lb.className = "lbadge l-" + L; lb.textContent = L === "recuento" ? "Recuento" : L === "punto" ? "Punto" : L ? (LN[L] || "Mus") : V.lobby ? "Sala" : "Mus"; }
   const seq = ["grande", "chica", "pares", "juego"];
   const cur = V.lance === "punto" ? "juego" : V.lance;
   const ci = seq.indexOf(cur);
@@ -321,7 +324,8 @@ function paint(V) {
     const T = V.tally && V.tally.t;
     const board = T ? `<div class="tally"><div class="tr th"><span></span><b class="us">Nosotros</b><b class="them">Ellos</b></div>${["grande", "chica", "pares", "juego"].map((l) => { const v = T[l] || [0, 0]; return `<div class="tr l-${l}"><span>${l === "juego" && V.tally.punto ? "Punto" : LN[l]}</span><b>${v[mine]}</b><b>${v[1 - mine]}</b></div>`; }).join("")}</div>` : "";
     const center = board ? `<div class="center">${board}</div>` : `<div class="center">${signs ? `<div class="signbox">${signs}</div>` : ""}<div class="c-lance l-${esc(V.lance === "punto" ? "juego" : V.lance)}">${title}</div><div class="c-stake">${esc(V.stake)}</div>${V.recap && V.recap.length ? `<ul class="recap">${V.recap.map((r) => `<li class="${r.team === mine ? "us" : "them"}">${esc(r.t)}</li>`).join("")}</ul>` : ""}<div class="c-deck">Mazo ${+V.deck}</div></div>`;
-    $("table").innerHTML = seatHTML(V, 2, PICK, false, bubNew) + seatHTML(V, 3, PICK, false, bubNew) + center + seatHTML(V, 1, PICK, false, bubNew) + seatHTML(V, 0, PICK, anim, bubNew);
+    const fabs = (V.canChat || V.canSign) ? `<div class="fabs">${V.canChat ? '<button class="fab chat" id="chatBtn" aria-label="Hablar"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>Hablar</button>' : ""}${V.canSign ? '<button class="fab sig" id="signBtn" aria-label="Señas"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="10" r="1.4" fill="#e0a93f"/><circle cx="15.5" cy="10" r="1.4" fill="#e0a93f"/><path d="M8 14.5q4 3 8 0" stroke="#e0a93f" stroke-width="1.6" fill="none"/></svg>Señas</button>' : ""}</div>` : "";
+    $("table").innerHTML = fabs + seatHTML(V, 2, PICK, false, bubNew) + seatHTML(V, 3, PICK, false, bubNew) + center + seatHTML(V, 1, PICK, false, bubNew) + seatHTML(V, 0, PICK, anim, bubNew);
     const said = V.prompt && V.prompt.id === ANSWERED;
     h = `<p class="say">${pr ? esc(pr.text) : said ? "Enviado. Esperando…" : esc(V.status) || "&nbsp;"}</p>`;
     if (V.next) {
@@ -971,19 +975,18 @@ function openChat() {
 }
 function handleChat(seat, idx) {
   const text = CHAT_LIST[idx];
-  if (!text || !ONL || G.lobby || !G.humans.includes(seat)) return;
-  const now = Date.now();
-  if (now - (ONL.chatT[seat] || 0) < 1500) return;
-  ONL.chatT[seat] = now;
+  if (!text || G.lobby || !G.humans.includes(seat)) return;
+  const now = Date.now(), ct = ONL ? ONL.chatT : (handleChat.t = handleChat.t || {});
+  if (now - (ct[seat] || 0) < 1500) return;
+  ct[seat] = now;
   G.chats.push({ id: `${now}.${seat}`, seat, t: now, text });
   if (G.chats.length > 12) G.chats.shift();
   render();
 }
 function sendChat(idx) {
-  if (!ONL) return;
   $("chat").hidden = true;
   const now = Date.now();
-  if (MODE === "host") handleChat(0, idx);
+  if (MODE !== "guest") handleChat(0, idx);
   else NETIO.putSign(ONL.code, ONL.seat, { id: `${now}.${Math.random().toString(36).slice(2, 6)}`, k: "c" + idx }).catch(() => {});
 }
 $("chatList").addEventListener("click", (e) => { const b = e.target.closest("button[data-c]"); if (b) sendChat(+b.dataset.c); });
