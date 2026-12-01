@@ -1,7 +1,7 @@
 // Capa de red sobre Firebase Realtime Database (inicio de sesión anónimo).
 // Todo el juego habla con esta interfaz, así que se puede probar con una base de datos falsa.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getDatabase, ref, set, update, remove, get, onValue, runTransaction, onDisconnect } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import { firebaseConfig, configured } from "./firebase-config.js";
 
@@ -11,6 +11,7 @@ export default async function createNet() {
   const auth = getAuth(app);
   const db = getDatabase(app);
   let uid = null;
+  const ready = new Promise((res) => { const off = onAuthStateChanged(auth, () => { off(); res(); }); });
   const r = (p) => ref(db, p);
   const arm = (path, action) => {
     const od = onDisconnect(r(path));
@@ -19,12 +20,26 @@ export default async function createNet() {
   };
   return {
     get uid() { return uid; },
+    // Sesión: si ya entró con Google se reutiliza; si no, se entra sin cuenta (anónimo).
     async init() {
       if (uid) return uid;
+      await ready;
+      if (auth.currentUser) { uid = auth.currentUser.uid; return uid; }
       const cred = await signInAnonymously(auth);
       uid = cred.user.uid;
       return uid;
     },
+    async signInGoogle() {
+      const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+      uid = cred.user.uid;
+      return { name: cred.user.displayName || "", google: true };
+    },
+    async user() {
+      await ready;
+      const u = auth.currentUser;
+      return u ? { name: u.displayName || "", google: !u.isAnonymous } : null;
+    },
+    async signOut() { uid = null; await signOut(auth); },
     async createRoom(code, name, reyes) {
       await set(r(`rooms/${code}/hostUid`), uid);
       await set(r(`rooms/${code}/lobby`), { state: "lobby", t: Date.now(), reyes: reyes === 4 ? 4 : 8, seats: { 0: { uid, name, by: uid } } });

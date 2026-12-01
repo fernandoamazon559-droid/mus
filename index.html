@@ -134,6 +134,17 @@ h3{font-family:var(--f-display);font-weight:400;font-size:16px;color:var(--brass
 .join{display:flex;gap:8px}
 input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid var(--muted);background:rgba(0,0,0,.25);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;user-select:text;-webkit-user-select:text}
 .join .btn{flex:0 0 auto}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f}
+.gbtn svg{width:22px;height:22px;flex:none}
+.gbtn.ok{background:rgba(255,255,255,.12);color:var(--ink)}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:6px;font-size:14px;align-self:center}
+.hello{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hello .brand{font-size:40px;text-align:left}
+.hello .me{display:flex;flex-direction:column;align-items:flex-end;min-width:0}
+.hello .me span{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.hello .me b{color:var(--brass)}
+.hello .linkbtn{padding:2px 0;font-size:13px}
+.welcome .homebox{gap:12px}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mode{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:0;border-radius:18px;padding:14px 10px 12px;cursor:pointer;color:var(--ink);font:inherit;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(0,0,0,.25));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--mc) 70%,transparent),0 4px 14px rgba(0,0,0,.3)}
 .mode:active{transform:scale(.98)}
@@ -207,13 +218,24 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
   <section class="dock" id="dock" aria-live="polite"></section>
 </div>
 
-<div class="home" id="home">
+<div class="home welcome" id="welcome" hidden>
   <div class="homebox">
     <div class="brand">Mus</div>
-    <div class="suitrow" id="suitrow" aria-hidden="true"></div>
+    <div class="suitrow" aria-hidden="true"></div>
     <p class="tag">El mus de toda la vida, en el móvil.</p>
-    <label for="nick">Tu nombre</label>
-    <input id="nick" maxlength="14" placeholder="Cómo te ven los demás" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <button class="btn gbtn" id="wGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.3 5.7c4.3-4 7-9.8 7-17.2z"/><path fill="#FBBC05" d="M10.5 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.8 2.3-8.6 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span id="wGoogleTxt">Iniciar sesión con Google</span></button>
+    <label for="nick">¿Qué nombre quieres que vean los demás?</label>
+    <input id="nick" maxlength="14" placeholder="Tu nombre en la mesa" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <button class="btn" id="wGo">Entrar</button>
+    <button class="linkbtn" id="wGuest">Seguir sin cuenta</button>
+    <p id="welcomeMsg" class="netmsg"></p>
+  </div>
+</div>
+
+<div class="home" id="home" hidden>
+  <div class="homebox">
+    <div class="hello"><div class="brand">Mus</div><div class="me"><span>Hola, <b id="helloName"></b></span><button class="linkbtn" id="hProfile">Cambiar</button></div></div>
+    <div class="suitrow" aria-hidden="true"></div>
     <label>Modalidad</label>
     <div class="seg" id="hReyes" role="group" aria-label="Modalidad"><button type="button" data-r="8" aria-pressed="true">8 reyes</button><button type="button" data-r="4" aria-pressed="false">4 reyes</button></div>
     <small>Con 8 reyes los 3 cuentan como reyes y los 2 como ases. En la partida rápida solo te juntamos con gente que eligió lo mismo.</small>

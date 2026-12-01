@@ -542,7 +542,8 @@ async function run() {
 /* ---------- online ---------- */
 const homeMsg = (t) => { $("homeMsg").textContent = t || ""; };
 const genCode = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789"; let s = ""; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
-async function ensureNet() {
+async function ensureNet(msgFn) {
+  const say = msgFn || homeMsg;
   if (NETIO) return NETIO;
   try {
     const mod = await import(FAKE ? "./net-fake.js" : "./net-firebase.js");
@@ -551,12 +552,14 @@ async function ensureNet() {
     NETIO = n; return n;
   } catch (e) {
     console.error(e);
-    homeMsg(String(e && e.message) === "NOT_CONFIGURED" ? "El modo online aún no está configurado (falta Firebase). Mira el README." : "No se pudo conectar con el servidor online. Revisa tu conexión.");
+    say(String(e && e.message) === "NOT_CONFIGURED" ? "El modo online aún no está configurado (falta Firebase). Mira el README." : "No se pudo conectar con el servidor online. Revisa tu conexión.");
     return null;
   }
 }
 function showHome(msg) {
-  $("home").hidden = false; $("help").hidden = true; $("over").hidden = true;
+  if (!MYNAME) { showWelcome(); return; }
+  $("helloName").textContent = MYNAME;
+  $("welcome").hidden = true; $("home").hidden = false; $("help").hidden = true; $("over").hidden = true;
   homeMsg(msg || "");
 }
 function hideHome() { $("home").hidden = true; }
@@ -597,7 +600,6 @@ function startHost(code, openNow, kind) {
 }
 // kind: "pair" (tú y tu compañero buscáis rivales) o "friends" (mesa privada para 4 amigos).
 async function createRoomAs(kind) {
-  MYNAME = cleanName($("nick").value) || "Jugador"; saveNick(MYNAME);
   const n = await ensureNet(); if (!n) return;
   const code = genCode();
   try { await n.createRoom(code, MYNAME, PREF_REYES); } catch (e) { console.error(e); homeMsg("No se pudo crear la sala. Inténtalo de nuevo."); return; }
@@ -614,7 +616,6 @@ async function shareInvite() {
   window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
 }
 async function quickMatch() {
-  MYNAME = cleanName($("nick").value) || "Jugador"; saveNick(MYNAME);
   const n = await ensureNet(); if (!n) return;
   homeMsg("Buscando partida…");
   try {
@@ -637,7 +638,6 @@ async function quickMatch() {
   } catch (e) { console.error(e); homeMsg("No se pudo buscar partida. Inténtalo de nuevo."); }
 }
 async function joinByCode() {
-  MYNAME = cleanName($("nick").value) || "Jugador"; saveNick(MYNAME);
   const code = $("hCode").value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   if (code.length < 3) { homeMsg("Escribe el código de la sala."); return; }
   const n = await ensureNet(); if (!n) return;
@@ -924,9 +924,59 @@ $("hJoin").onclick = joinByCode;
 $("leaveOver").onclick = () => toHome();
 $("again").onclick = () => { if (MODE === "host") restartOnline(); else playAI(); };
 window.addEventListener("unhandledrejection", (e) => { if (e.reason === ABORT) e.preventDefault(); });
-try { MYNAME = localStorage.getItem("mus-nick") || ""; } catch (e) {}
+/* ---------- bienvenida: iniciar sesión y elegir nombre ---------- */
+let SIGNED = "";   // "google" | "guest" | "" (aún no ha entrado)
+try { MYNAME = localStorage.getItem("mus-nick") || ""; SIGNED = localStorage.getItem("mus-entrada") || ""; } catch (e) {}
+if (!SIGNED) MYNAME = "";
 function saveNick(v) { try { localStorage.setItem("mus-nick", v); } catch (e) {} }
-$("nick").value = MYNAME;
+const welcomeMsg = (t) => { $("welcomeMsg").textContent = t || ""; };
+function paintWelcome() {
+  const g = SIGNED === "google";
+  $("wGoogle").classList.toggle("ok", g);
+  $("wGoogleTxt").textContent = g ? "Sesión iniciada con Google ✓" : "Iniciar sesión con Google";
+  $("wGuest").textContent = g ? "Cerrar sesión" : "Seguir sin cuenta";
+}
+function showWelcome(msg) {
+  $("home").hidden = true; $("help").hidden = true; $("over").hidden = true;
+  $("welcome").hidden = false; $("nick").value = MYNAME; paintWelcome(); welcomeMsg(msg);
+  // Carga la conexión ya, para que la ventana de Google se abra al instante al pulsar.
+  if (!NETIO) ensureNet(() => {}).catch(() => {});
+}
+function enter(how) {
+  const name = cleanName($("nick").value);
+  if (!name) { welcomeMsg("Escribe el nombre que verán los demás."); $("nick").focus(); return; }
+  MYNAME = name; saveNick(name); SIGNED = how;
+  try { localStorage.setItem("mus-entrada", how); } catch (e) {}
+  showHome(urlCode ? `Te han invitado a la sala ${urlCode.toUpperCase()}. Pulsa «Unirme».` : "");
+}
+$("wGoogle").onclick = async () => {
+  if (SIGNED === "google") return;
+  welcomeMsg("Abriendo Google…");
+  const n = await ensureNet(welcomeMsg); if (!n) return;
+  try {
+    const u = await n.signInGoogle();
+    SIGNED = "google"; try { localStorage.setItem("mus-entrada", "google"); } catch (e) {}
+    if (!cleanName($("nick").value)) $("nick").value = cleanName((u.name || "").split(" ")[0]);
+    paintWelcome(); welcomeMsg("¡Listo! Revisa tu nombre y pulsa «Entrar».");
+  } catch (e) {
+    console.error(e);
+    const c = String(e && e.code);
+    welcomeMsg(c.includes("popup-closed") || c.includes("cancelled") ? "Has cerrado la ventana de Google. Inténtalo de nuevo."
+      : c.includes("operation-not-allowed") ? "El inicio con Google aún no está activado. Puedes seguir sin cuenta."
+      : "No se pudo iniciar sesión con Google. Puedes seguir sin cuenta.");
+  }
+};
+$("wGo").onclick = () => enter(SIGNED === "google" ? "google" : "guest");
+$("wGuest").onclick = async () => {
+  if (SIGNED === "google") {
+    try { const n = await ensureNet(welcomeMsg); if (n) await n.signOut(); } catch (e) {}
+    SIGNED = ""; try { localStorage.removeItem("mus-entrada"); } catch (e) {}
+    paintWelcome(); welcomeMsg("Sesión cerrada."); return;
+  }
+  enter("guest");
+};
+$("nick").addEventListener("keydown", (e) => { if (e.key === "Enter") $("wGo").click(); });
+$("hProfile").onclick = () => showWelcome();
 function setReyes(r) {
   r = normReyes(r);
   if (r === REYES) return;
@@ -948,7 +998,7 @@ $("hReyes").addEventListener("click", (e) => {
 });
 const urlCode = (params.get("sala") || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 if (urlCode) $("hCode").value = urlCode;
-$("suitrow").innerHTML = SUITS.map((x, i) => `<span style="--su:var(--${["oro", "copa", "espada", "basto"][i]})">${SUIT_SVG[x]}</span>`).join("");
+document.querySelectorAll(".suitrow").forEach((el) => { el.innerHTML = SUITS.map((x, i) => `<span style="--su:var(--${["oro", "copa", "espada", "basto"][i]})">${SUIT_SVG[x]}</span>`).join(""); });
 paint(blankView("", 0));
-showHome(urlCode ? `Te han invitado a la sala ${urlCode.toUpperCase()}. Pon tu nombre y pulsa «Unirme».` : "");
+showHome(urlCode ? `Te han invitado a la sala ${urlCode.toUpperCase()}. Pulsa «Unirme».` : "");
 
