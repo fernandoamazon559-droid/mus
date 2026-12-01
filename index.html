@@ -126,7 +126,7 @@ button{font:inherit;color:inherit}
 .over>div{border-radius:18px;text-align:center}
 
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
-@keyframes deal{from{transform:translateY(-30px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+@keyframes deal{from{translate:0 -30px;scale:.9;opacity:0}to{translate:0 0;scale:1;opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-height:640px){.hand .card{flex-basis:64px}.c-lance{font-size:20px}}
 
@@ -190,6 +190,27 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
 .timer span{position:absolute;right:0;top:-20px;font-size:12px;font-weight:700;color:var(--muted)}
 .timer.low i{background:var(--bad)} .timer.low span{color:var(--bad)}
 .signbox{display:flex;flex-direction:column;gap:4px;width:100%}
+.card.big{padding:0;display:block;background:var(--card);overflow:hidden}
+.card .face{width:100%;height:100%;display:block}
+.card .face .cn{font:400 25px var(--f-display);fill:var(--card-ink)}
+.card .tag3{position:absolute;left:9%;bottom:4%;text-align:left;font:700 7.5px var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:#6f5c3c}
+.hand{gap:0!important;padding-top:20px!important;align-items:flex-end}
+.hand .card{flex:0 0 29.5%!important;max-width:132px;margin-left:-5.5%;transform-origin:50% 120%;border:1px solid rgba(0,0,0,.18)}
+.hand .card:first-child{margin-left:0}
+.hand .card:nth-child(1){transform:rotate(-9deg) translateY(6px)} .hand .card:nth-child(2){transform:rotate(-3deg)}
+.hand .card:nth-child(3){transform:rotate(3deg)} .hand .card:nth-child(4){transform:rotate(9deg) translateY(6px)}
+.hand .card.sel{outline:3px solid var(--brass);translate:0 -16px}
+.chatb{position:absolute;z-index:5;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;background:#fff;color:#1d1d1d;font:700 12px var(--f-body);letter-spacing:0;text-transform:none;padding:5px 10px;border-radius:12px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.4);animation:pop .25s}
+.seat.s0 .chatb{top:auto;bottom:100%;margin:0 0 4px}
+.nm{position:relative}
+.sbtn.chat{border-color:var(--espada);color:#cfe0ff;background:rgba(79,138,216,.18)}
+.tally{background:rgba(0,0,0,.35);border-radius:12px;padding:8px 10px;min-width:180px;display:flex;flex-direction:column;gap:3px}
+.tr{display:grid;grid-template-columns:1fr 64px 52px;align-items:center;gap:6px;font-size:13px}
+.tr span{font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
+.tr b{font-family:var(--f-display);font-weight:400;text-align:center;font-size:17px}
+.tr.th b{font:700 10px var(--f-body);letter-spacing:.08em;text-transform:uppercase}
+.tr.th .us{color:var(--us)} .tr.th .them{color:var(--them)}
+.tr.l-grande span{color:var(--oro)} .tr.l-chica span{color:var(--copa)} .tr.l-pares span{color:var(--espada)} .tr.l-juego span{color:var(--basto)}
 .sign{background:var(--brass);color:#2a1a05;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700;animation:pop .25s}
 .sign.caught{background:var(--bad);color:#2b0d07}
 .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -272,6 +293,14 @@ input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid v
       <li><b>Puntos:</b> grande, chica y punto valen 1 si nadie apuesta, o lo aceptado si hay envite. Pares y juego suman los de cada jugador de la pareja ganadora más lo envidado. El juego vale 2, o 3 con 31.</li>
       <li>En empate gana quien está más cerca de la mano (la «M»).</li>
     </ul>
+  </div>
+</div>
+<div class="sheet" id="chat" hidden>
+  <div>
+    <h2>Hablar en la mesa</h2>
+    <p>Lo oyen todos, también la pareja rival, como en una partida de verdad.</p>
+    <div id="chatList"></div>
+    <div class="btns"><button class="btn alt" id="closeChat">Cerrar</button></div>
   </div>
 </div>
 <div class="sheet" id="signs" hidden>

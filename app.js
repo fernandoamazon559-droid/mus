@@ -88,7 +88,7 @@ const AUTO_FULL_MS = FAST ? 1200 : 3000;      // sala completa: empieza sola
 const AUTO_IDLE_MS = FAST ? 4000 : 30000;     // sala abierta con 2+ personas: empieza sola
 const T_DECIDE = FAST ? 2500 : 15000;       // tiempo por decisión
 const T_DISCARD = FAST ? 4000 : 25000;      // tiempo para descartar
-const T_NEXT = FAST ? 3000 : 15000;         // tiempo para pulsar «siguiente mano»
+const T_NEXT = FAST ? 3000 : 15000;         // cuenta atrás al acabar la mano (se ven todas las cartas)
 const CATCH = 0.12;                          // probabilidad de que un rival pille una seña
 const SIGNS = [
   ["r3", "Tengo 3 reyes"], ["r2", "Tengo 2 reyes"], ["a3", "Tengo 3 ases"], ["a2", "Tengo 2 ases"],
@@ -126,7 +126,7 @@ const sleep = (ms) => { const t = TOKEN; return new Promise((res, rej) => setTim
 const think = () => sleep(550 + Math.random() * 450);
 const G = {};
 function resetG(humans) {
-  Object.assign(G, { scores: [0, 0], mano: Math.floor(Math.random() * 4), hands: [[], [], [], []], deck: [], discards: [], lance: "", bub: {}, lastBub: -1, stake: "", reveal: false, prompts: {}, status: "", speak: -1, recap: [], results: [], over: false, winner: -1, final: false, lobby: false, humans: humans || [0], remoteSel: {}, remoteAmt: {}, signs: [], timed: false });
+  Object.assign(G, { scores: [0, 0], mano: Math.floor(Math.random() * 4), hands: [[], [], [], []], deck: [], discards: [], lance: "", bub: {}, lastBub: -1, stake: "", reveal: false, prompts: {}, status: "", speak: -1, recap: [], results: [], over: false, winner: -1, final: false, lobby: false, humans: humans || [0], remoteSel: {}, remoteAmt: {}, signs: [], timed: false, next: null, tally: {}, tallyPunto: false, chats: [] });
 }
 resetG();
 const isHuman = (s) => G.humans.includes(s);
@@ -193,6 +193,10 @@ function makeView(me) {
     signs: G.signs.filter((s) => s.to.includes(me) && Date.now() - s.t < 15000).slice(-2).map((s) => ({ id: s.id, who: s.who, text: s.text, caught: s.caught && s.to[0] !== me, ttl: 15000 - (Date.now() - s.t) })),
     final: G.final, winner: G.winner, deal: DEALSEQ, online: ONL ? ONL.code : "", names: namesFor(), reyes: REYES,
     lobby: G.lobby ? lobbyView(me) : null,
+    tally: G.next ? { t: G.tally, punto: G.tallyPunto } : null,
+    chats: G.chats.filter((c) => Date.now() - c.t < CHAT_MS).map((c) => ({ id: c.id, seat: c.seat, text: c.text, ttl: CHAT_MS - (Date.now() - c.t) })),
+    canChat: !!ONL && !G.lobby && !G.final && G.humans.includes(me) && G.humans.length > 1,
+    next: G.next ? { id: G.next.id, total: G.next.total, left: Math.max(0, G.next.at - Date.now()) } : null,
     hands: G.hands.map((h, s) => (s === me || G.reveal ? h : h.map(() => null))),
   };
 }
@@ -201,10 +205,56 @@ function blankView(msg, me) {
 }
 
 /* ---------- dibujo ---------- */
+/* Carta de baraja española dibujada en SVG (dibujo propio): marco con las «pintas»
+   (oros sin cortes, copas 1, espadas 2, bastos 3), número grande en las esquinas,
+   tantos símbolos como el número y figuras para sota, caballo y rey. */
+const SUIT_INNER = Object.fromEntries(Object.entries(SUIT_SVG).map(([k, v]) => [k, v.replace(/^<svg[^>]*>|<\/svg>$/g, "")]));
+const PIPS = {
+  1: [[50, 76]], 2: [[50, 46], [50, 106]], 3: [[50, 38], [50, 76], [50, 114]],
+  4: [[33, 46], [67, 46], [33, 106], [67, 106]], 5: [[33, 44], [67, 44], [50, 76], [33, 108], [67, 108]],
+  6: [[34, 40], [66, 40], [34, 74], [66, 74], [34, 108], [66, 108]], 7: [[34, 40], [66, 40], [50, 57], [34, 74], [66, 74], [34, 108], [66, 108]],
+};
+const pip = (s, x, y, size) => `<g transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})">${SUIT_INNER[s]}</g>`;
+function figureSVG(n, s) {
+  const skin = "#f1c48f", line = "#4a2f15";
+  let f = "";
+  if (n === 11) { // caballo: caballo marrón con jinete
+    f += `<ellipse cx="54" cy="104" rx="26" ry="13" fill="#9a6532" stroke="${line}" stroke-width="1.2"/>`;
+    f += `<path d="M30 100 C22 92 20 80 26 72 L34 76 C30 84 32 92 38 98 Z" fill="#9a6532" stroke="${line}" stroke-width="1.2"/>`;
+    f += `<path d="M38 114v16M48 116v15M62 116v15M72 112v16" stroke="${line}" stroke-width="3" stroke-linecap="round"/>`;
+    f += `<path d="M80 100 q8 6 4 18" stroke="${line}" stroke-width="3" fill="none"/>`;
+    f += `<path d="M44 98 L58 98 L56 70 L46 70 Z" fill="var(--su)" stroke="${line}" stroke-width="1"/>`;
+    f += `<circle cx="51" cy="61" r="8" fill="${skin}" stroke="${line}" stroke-width="1"/>`;
+    f += `<path d="M42 57 q9 -10 18 0 z" fill="${line}"/>`;
+    f += pip(s, 68, 72, 20);
+  } else {
+    f += `<path d="M34 132 L66 132 L61 74 L39 74 Z" fill="var(--su)" stroke="${line}" stroke-width="1.2"/>`;
+    f += `<path d="M39 74 L61 74 L58 92 L42 92 Z" fill="#fff" opacity=".35"/>`;
+    f += `<rect x="45" y="132" width="4" height="8" fill="${line}"/><rect x="51" y="132" width="4" height="8" fill="${line}"/>`;
+    f += `<circle cx="50" cy="62" r="10" fill="${skin}" stroke="${line}" stroke-width="1"/>`;
+    if (n === 12) { // rey: corona y barba
+      f += `<path d="M38 54 L40 40 L45 48 L50 38 L55 48 L60 40 L62 54 Z" fill="#e8b53a" stroke="${line}" stroke-width="1"/>`;
+      f += `<path d="M41 64 q9 14 18 0 q-2 9 -9 10 q-7 -1 -9 -10z" fill="#8a5a2b"/>`;
+    } else { // sota: gorro
+      f += `<path d="M39 58 q11 -16 22 0 q-11 -4 -22 0z" fill="${line}"/><circle cx="62" cy="52" r="2.5" fill="#e8b53a"/>`;
+    }
+    f += pip(s, 70, 92, 22);
+  }
+  return f;
+}
+function cardSVG(n, s) {
+  const gaps = { oros: 0, copas: 1, espadas: 2, bastos: 3 }[s];
+  let g = "";
+  for (let i = 0; i < gaps; i++) { const x = 50 - (gaps - 1) * 7 + i * 14 - 3; g += `<rect x="${x}" y="5" width="6" height="4" fill="var(--card)"/><rect x="${x}" y="141" width="6" height="4" fill="var(--card)"/>`; }
+  const body = n >= 10 ? `<g transform="translate(47 52) scale(.74) translate(-50 -52)">${figureSVG(n, s)}</g>` : (PIPS[n] || []).map(([x, y]) => pip(s, x, y, n === 1 ? 46 : n <= 3 ? 30 : n <= 5 ? 24 : 22)).join("");
+  return `<svg class="face" viewBox="0 0 100 150" aria-hidden="true"><rect x="6.5" y="6.5" width="87" height="137" rx="6" fill="none" stroke="var(--su)" stroke-width="2.5"/>${g}${body}` +
+    `<text x="14" y="30" class="cn">${n}</text><text x="86" y="120" class="cn" transform="rotate(180 86 120)" text-anchor="start">${n}</text></svg>`;
+}
 function cardHTML(c, o = {}) {
   const n = +c.n, s = SUITS.includes(c.s) ? c.s : "oros";
   const fig = { 10: "Sota", 11: "Caballo", 12: "Rey" }[n];
   const sub = REYES !== 8 ? "" : n === 3 ? "como rey" : n === 2 ? "como as" : "";
+  if (!o.mini) return `<div class="card big ${s}${o.sel ? " sel" : ""}"${o.i !== undefined ? ` data-i="${o.i}"` : ""} aria-label="${n} de ${s}">${cardSVG(n, s)}${sub ? `<span class="tag3">${sub}</span>` : ""}</div>`;
   return `<div class="card ${s}${o.mini ? " mini" : ""}${o.sel ? " sel" : ""}"${o.i !== undefined ? ` data-i="${o.i}"` : ""}><span class="n">${n}</span><span class="mid">${SUIT_SVG[s]}<span class="lab">${fig || sub}</span></span><span class="n b">${n}</span></div>`;
 }
 function handInfo(h) {
@@ -217,12 +267,15 @@ function seatHTML(V, r, pick, anim, bubNew) {
   const bt = V.bub && V.bub[s];
   const bub = bt ? `<span class="bub${bubNew && V.lastBub === s ? " new" : ""}">${esc(bt)}</span>` : "";
   const nmv = V.names && V.names[s] && r !== 0 ? `<span class="who">${esc(V.names[s])}</span>` : "";
-  const nm = `<div class="nm">${SEATN[r]}${nmv}${V.mano === s ? '<i class="mano" title="Mano">M</i>' : ""}${bub}</div>`;
+  const now = Date.now();
+  const ch = (V.chats || []).filter((c) => c.seat === s && (CHATEXP[c.id] || (CHATEXP[c.id] = now + c.ttl)) > now).slice(-1)[0];
+  const chat = ch ? `<span class="chatb">${esc(ch.text)}</span>` : "";
+  const nm = `<div class="nm">${SEATN[r]}${nmv}${V.mano === s ? '<i class="mano" title="Mano">M</i>' : ""}${bub}${chat}</div>`;
   const h = V.hands[s] || [];
   if (r === 0) {
     const own = h.filter(Boolean);
     const cards = own.map((c, i) => cardHTML(c, { i, sel: pick && SEL.has(i) })).join("");
-    return `<div class="seat s0 ${cls}">${nm}<div class="hand${pick ? " pick" : ""}${anim ? " deal" : ""}">${cards}</div>${own.length ? `<div class="inforow"><div class="info">${handInfo(own)}</div>${V.canSign ? '<button class="sbtn" id="signBtn">Señas</button>' : ""}</div>` : ""}</div>`;
+    return `<div class="seat s0 ${cls}">${nm}<div class="hand${pick ? " pick" : ""}${anim ? " deal" : ""}">${cards}</div>${own.length ? `<div class="inforow"><div class="info">${handInfo(own)}</div>${V.canChat ? '<button class="sbtn chat" id="chatBtn">Hablar</button>' : ""}${V.canSign ? '<button class="sbtn" id="signBtn">Señas</button>' : ""}</div>` : ""}</div>`;
   }
   const minis = h.map((c) => (c ? cardHTML(c, { mini: true }) : '<div class="card back mini"></div>')).join("");
   return `<div class="seat s${r} ${cls}">${nm}<div class="minis">${minis}</div></div>`;
@@ -265,10 +318,16 @@ function paint(V) {
     const now = Date.now();
     const signs = (V.signs || []).filter((s) => { if (!SIGNEXP[s.id]) SIGNEXP[s.id] = now + s.ttl; return SIGNEXP[s.id] > now; })
       .map((s) => `<div class="sign${s.caught ? " caught" : ""}">${s.caught ? "Seña pillada · " : ""}${esc(s.who)}: ${esc(s.text)}</div>`).join("");
-    const center = `<div class="center">${signs ? `<div class="signbox">${signs}</div>` : ""}<div class="c-lance l-${esc(V.lance === "punto" ? "juego" : V.lance)}">${title}</div><div class="c-stake">${esc(V.stake)}</div>${V.recap && V.recap.length ? `<ul class="recap">${V.recap.map((r) => `<li class="${r.team === mine ? "us" : "them"}">${esc(r.t)}</li>`).join("")}</ul>` : ""}<div class="c-deck">Mazo ${+V.deck}</div></div>`;
+    const T = V.tally && V.tally.t;
+    const board = T ? `<div class="tally"><div class="tr th"><span></span><b class="us">Nosotros</b><b class="them">Ellos</b></div>${["grande", "chica", "pares", "juego"].map((l) => { const v = T[l] || [0, 0]; return `<div class="tr l-${l}"><span>${l === "juego" && V.tally.punto ? "Punto" : LN[l]}</span><b>${v[mine]}</b><b>${v[1 - mine]}</b></div>`; }).join("")}</div>` : "";
+    const center = board ? `<div class="center">${board}</div>` : `<div class="center">${signs ? `<div class="signbox">${signs}</div>` : ""}<div class="c-lance l-${esc(V.lance === "punto" ? "juego" : V.lance)}">${title}</div><div class="c-stake">${esc(V.stake)}</div>${V.recap && V.recap.length ? `<ul class="recap">${V.recap.map((r) => `<li class="${r.team === mine ? "us" : "them"}">${esc(r.t)}</li>`).join("")}</ul>` : ""}<div class="c-deck">Mazo ${+V.deck}</div></div>`;
     $("table").innerHTML = seatHTML(V, 2, PICK, false, bubNew) + seatHTML(V, 3, PICK, false, bubNew) + center + seatHTML(V, 1, PICK, false, bubNew) + seatHTML(V, 0, PICK, anim, bubNew);
     const said = V.prompt && V.prompt.id === ANSWERED;
     h = `<p class="say">${pr ? esc(pr.text) : said ? "Enviado. Esperando…" : esc(V.status) || "&nbsp;"}</p>`;
+    if (V.next) {
+      const nk = "n" + V.next.id; if (!UNTIL[nk]) UNTIL[nk] = Date.now() + V.next.left;
+      h = `<p class="say">Fin de la mano. Mirad las cartas: la siguiente empieza sola.</p><div class="timer" id="ntimer"><i id="nbar" style="width:${Math.max(0, UNTIL[nk] - Date.now()) / V.next.total * 100}%"></i><span id="nnum">Siguiente mano en ${Math.ceil(Math.max(0, UNTIL[nk] - Date.now()) / 1000)} s</span></div>`;
+    }
     if (pr && pr.total > 0) { if (!UNTIL[pr.id]) UNTIL[pr.id] = Date.now() + pr.left; h += '<div class="timer" id="timer"><i id="tbar"></i><span id="tnum"></span></div>'; }
     if (pr && pr.amount) h += `<div class="stepper"><button data-step="-5">−5</button><button data-step="-1">−</button><b>${AMT}</b><button data-step="1">+</button><button data-step="5">+5</button></div>`;
     if (pr) h += buttonsHTML(pr.options.map((o) => {
@@ -340,13 +399,16 @@ $("dock").addEventListener("click", (e) => {
 });
 $("table").addEventListener("click", (e) => {
   if (e.target.closest("#signBtn")) return openSigns();
+  if (e.target.closest("#chatBtn")) return openChat();
   const c = e.target.closest(".hand.pick .card"); if (!c || !PICK) return;
   const i = +c.dataset.i; SEL.has(i) ? SEL.delete(i) : SEL.add(i);
   if (MODE === "guest") paint(LASTV); else render();
 });
 
 /* ---------- partida (la ejecuta el anfitrión o tú solo) ---------- */
-function addPts(team, pts) { G.scores[team] += pts; if (G.scores[team] >= 40) { G.scores[team] = 40; G.over = true; G.winner = team; } }
+function addPts(team, pts, lance) {
+  if (lance) { const k = lance === "punto" ? "juego" : lance; G.tally[k] = G.tally[k] || [0, 0]; G.tally[k][team] += pts; if (lance === "punto") G.tallyPunto = true; }
+  G.scores[team] += pts; if (G.scores[team] >= 40) { G.scores[team] = 40; G.over = true; G.winner = team; } }
 const sortHand = (h) => h.sort((a, b) => rk(b) - rk(a) || b.n - a.n || a.s.localeCompare(b.s));
 const order = () => [0, 1, 2, 3].map((i) => (G.mano + i) % 4);
 function draw(n) {
@@ -362,7 +424,7 @@ function deal() {
   G.deck = shuffle(newDeck()); G.discards = []; G.hands = [[], [], [], []];
   for (let r = 0; r < 4; r++) for (const s of order()) G.hands[s].push(G.deck.pop());
   G.hands.forEach(sortHand);
-  G.bub = {}; G.lastBub = -1; G.stake = ""; G.reveal = false; G.recap = []; G.results = []; G.lance = ""; G.status = "mus"; DEALSEQ++;
+  G.bub = {}; G.lastBub = -1; G.stake = ""; G.reveal = false; G.recap = []; G.results = []; G.tally = {}; G.tallyPunto = false; G.lance = ""; G.status = "mus"; DEALSEQ++;
   render();
 }
 async function musPhase() {
@@ -496,7 +558,7 @@ async function playLance(name) {
   const out = await betting(lname, eligible);
   G.stake = "";
   if (out.folded) {
-    addPts(out.team, out.pts); G.results.push({ lance: lname, status: "folded" });
+    addPts(out.team, out.pts, lname); G.results.push({ lance: lname, status: "folded" });
     note(`${LN[lname]}: no quiero · %T${out.team}% +${out.pts}`, out.team); await sleep(900);
   } else if (out.ordago) {
     G.reveal = true; render(); await sleep(900);
@@ -515,7 +577,7 @@ async function recuento() {
     if (r.status === "folded" || r.status === "none") continue;
     const team = teamOf(lanceWinner(r.lance, G.hands, G.mano));
     const pts = lancePoints(r.lance, G.hands, team, r.accepted || 0);
-    addPts(team, pts); note(`${LN[r.lance]}: %T${team}% +${pts}`, team);
+    addPts(team, pts, r.lance); note(`${LN[r.lance]}: %T${team}% +${pts}`, team);
     await sleep(1000);
     if (G.over) return;
   }
@@ -529,7 +591,14 @@ async function playHand() {
   }
   await recuento();
   if (G.over) return;
-  await Promise.all(G.humans.slice().map((s) => ask(s, "Fin de la mano.", [{ id: "next", label: "Siguiente mano" }])));
+  // Fin de la mano: todos ven las cartas de todos durante una cuenta atrás y pasan a la vez a la siguiente.
+  G.next = { at: Date.now() + T_NEXT, total: T_NEXT, id: DEALSEQ }; G.status = ""; render();
+  if (MODE === "solo") {
+    const skip = ask(0, "Fin de la mano.", [{ id: "next", label: "Seguir ya" }]);
+    await Promise.race([sleep(T_NEXT), skip]);
+    finishPrompt(0);
+  } else await sleep(T_NEXT);
+  G.next = null;
   G.mano = (G.mano + 1) % 4;
 }
 async function run() {
@@ -590,7 +659,7 @@ async function playAI() {
 function startHost(code, openNow, kind) {
   abortAll();
   MODE = "host";
-  ONL = { role: "host", kind: kind || "pair", code, seat: 0, lobby: null, unsubs: [], cancels: [], last: {}, bt: 0, auto: 0, merging: false, searching: false, lastSign: {}, signT: {}, signInit: false };
+  ONL = { role: "host", kind: kind || "pair", code, seat: 0, lobby: null, unsubs: [], cancels: [], last: {}, bt: 0, auto: 0, merging: false, searching: false, lastSign: {}, signT: {}, chatT: {}, signInit: false };
   ONL.cancels.push(NETIO.onHostDisconnect(code));
   ONL.unsubs.push(NETIO.watchLobby(code, onHostLobby), NETIO.watchAnswers(code, onAnswers));
   resetG([0]); G.lobby = true;
@@ -716,7 +785,7 @@ function onAnswers(map) {
     if (!d) continue;
     if (d.sign && d.sign.id && ONL.lastSign[seat] !== d.sign.id) {
       ONL.lastSign[seat] = d.sign.id;
-      if (!first) handleSign(seat, d.sign.k);
+      if (!first) { const k = String(d.sign.k); if (/^c\d+$/.test(k)) handleChat(seat, +k.slice(1)); else handleSign(seat, k); }
     }
     const p = G.prompts[seat];
     if (!p || d.id !== p.id || !p.options.some((o) => o.id === d.choice)) continue;
@@ -887,6 +956,38 @@ function toast(t) {
   const el = $("toast"); el.textContent = t; el.hidden = false;
   clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 2200);
 }
+const CHAT_MS = 5000;
+const CHATEXP = {};
+const CHATS = [
+  ["Saludos", ["¡Hola!", "Buena suerte", "Que gane el mejor", "Gracias", "¡Bien jugado!", "¡Olé!", "Muy buena, compi", "Perdona, compi", "¡Con calma!", "Jajaja"]],
+  ["Jugada", ["No llevo nada", "Llevo pares", "Llevo juego", "Llevo pares y juego", "Echa mus", "Corta el mus", "Envida", "No quieras", "Déjame jugarla", "¡Vamos a por ellos!"]],
+];
+const CHAT_LIST = CHATS.flatMap((g) => g[1]);
+function openChat() {
+  if (!LASTV || !LASTV.canChat) return;
+  let i = 0;
+  $("chatList").innerHTML = CHATS.map(([t, list]) => `<h3>${esc(t)}</h3><div class="sgrid">${list.map((x) => `<button class="btn alt sgn" data-c="${i++}">${esc(x)}</button>`).join("")}</div>`).join("");
+  $("chat").hidden = false;
+}
+function handleChat(seat, idx) {
+  const text = CHAT_LIST[idx];
+  if (!text || !ONL || G.lobby || !G.humans.includes(seat)) return;
+  const now = Date.now();
+  if (now - (ONL.chatT[seat] || 0) < 1500) return;
+  ONL.chatT[seat] = now;
+  G.chats.push({ id: `${now}.${seat}`, seat, t: now, text });
+  if (G.chats.length > 12) G.chats.shift();
+  render();
+}
+function sendChat(idx) {
+  if (!ONL) return;
+  $("chat").hidden = true;
+  const now = Date.now();
+  if (MODE === "host") handleChat(0, idx);
+  else NETIO.putSign(ONL.code, ONL.seat, { id: `${now}.${Math.random().toString(36).slice(2, 6)}`, k: "c" + idx }).catch(() => {});
+}
+$("chatList").addEventListener("click", (e) => { const b = e.target.closest("button[data-c]"); if (b) sendChat(+b.dataset.c); });
+$("closeChat").onclick = () => { $("chat").hidden = true; };
 function sendSign(k) {
   if (!SIGN_TXT[k] || !ONL) return;
   const now = Date.now();
@@ -908,8 +1009,14 @@ setInterval(() => {
     $("tnum").textContent = Math.ceil(rem / 1000) + " s";
     $("timer").classList.toggle("low", rem < 4000);
   }
+  if (V.next && $("nbar")) {
+    const rem = Math.max(0, (UNTIL["n" + V.next.id] || 0) - Date.now());
+    $("nbar").style.width = (rem / V.next.total * 100) + "%";
+    $("nnum").textContent = "Siguiente mano en " + Math.ceil(rem / 1000) + " s";
+  }
   const now = Date.now();
   if ((V.signs || []).some((s) => SIGNEXP[s.id] && SIGNEXP[s.id] <= now) && document.querySelector(".sign")) paint(V);
+  else if ((V.chats || []).some((c) => CHATEXP[c.id] && CHATEXP[c.id] <= now) && document.querySelector(".chatb")) paint(V);
 }, 200);
 
 /* ---------- arranque ---------- */
@@ -1002,3 +1109,4 @@ document.querySelectorAll(".suitrow").forEach((el) => { el.innerHTML = SUITS.map
 paint(blankView("", 0));
 showHome(urlCode ? `Te han invitado a la sala ${urlCode.toUpperCase()}. Pulsa «Unirme».` : "");
 
+if (FAKE) window.__cardHTML = cardHTML; // solo para pruebas
