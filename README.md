@@ -39,7 +39,7 @@ Para el emparejamiento, dos parejas pulsan **Buscar rivales**, o dos personas su
 En iPhone: Safari → Compartir → **Añadir a pantalla de inicio**.
 
 ## Tiempo y señas
-- En las partidas online cada decisión tiene 10 segundos (20 para descartar). Si se acaba el tiempo, se elige lo más prudente: paso, no quiero, mus, o no descartar. Se puede cambiar en `app.js` (`T_DECIDE`, `T_DISCARD`, `T_NEXT`).
+- En las partidas online cada decisión tiene 15 segundos (25 para descartar). Si se acaba el tiempo, se elige lo más prudente: paso, no quiero, mus, o no descartar. Se puede cambiar en `app.js` (`T_DECIDE`, `T_DISCARD`, `T_NEXT`).
 - Si tu compañero es una persona, aparece el botón **Señas** bajo tu mano. Le mandas un mensaje rápido («Tengo 3 reyes», «Quiero mus», «Frena»…) que solo ve él. Con un 12 % de probabilidad (`CATCH` en `app.js`) un rival la pilla y la ve marcada como «Seña pillada», como en la vida real.
 
 ## Cómo funciona
