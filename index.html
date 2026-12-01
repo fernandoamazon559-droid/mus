@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b211a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mus">
+<title>Mus de Bolsillo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Karla:wght@400;600;700&display=swap">
+<style>
+/* Mesa vertical de taberna: compañero arriba, rivales a los lados, tu mano abajo, barra de acciones sobre madera. Un solo look (tapete oscuro), a propósito. */
+:root{
+  --bg:#0b211a; --felt:#17402f; --felt-2:#0f2e22; --wood:#35230f; --wood-2:#4a3219;
+  --brass:#e0a93f; --ink:#f2ebd8; --muted:#9db3a4; --card:#f7f1e1; --card-ink:#2a1d10;
+  --us:#e0a93f; --them:#d98468; --good:#86c996; --bad:#e2765f;
+  --gold:#c9921a; --red:#b8433a; --blue:#2f5d9e; --green:#3d7c3a;
+  --f-display:'Alfa Slab One',Georgia,serif; --f-body:'Karla',system-ui,-apple-system,sans-serif;
+  color-scheme:dark;
+}
+html{height:100%;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{height:100%;height:100dvh;margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+*,*::before,*::after{box-sizing:border-box}
+#app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding-block:6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* cabecera */
+.top{display:flex;align-items:center;gap:12px}
+.brand{font-family:var(--f-display);font-size:22px;color:var(--brass);line-height:1}
+.brand small{display:block;font:600 10px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.score{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.team{min-width:0}
+.team .row{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.team span{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.team b{font-family:var(--f-display);font-size:22px;font-variant-numeric:tabular-nums;line-height:1}
+.team.us{color:var(--us)} .team.them{color:var(--them)}
+.track{height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:4px;overflow:hidden}
+.track i{display:block;height:100%;background:currentColor;border-radius:3px;transition:width .5s}
+.iconbtn{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--muted);background:none;color:var(--muted);font-weight:700;cursor:pointer;flex:none}
+
+/* lances */
+.lances{display:flex;gap:6px}
+.pill{flex:1;text-align:center;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:6px 2px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--muted);transition:background .3s,color .3s}
+.pill.done{color:var(--ink);background:rgba(255,255,255,.12)}
+.pill.on{background:var(--brass);color:#2a1a05}
+
+/* mesa */
+.table{flex:1;min-height:0;display:grid;grid-template-columns:72px 1fr 72px;grid-template-rows:auto 1fr auto;gap:6px;padding:10px 8px;border-radius:22px;border:6px solid var(--wood-2);background:radial-gradient(120% 90% at 50% 40%,var(--felt) 0,var(--felt-2) 100%);box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
+.seat{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.seat.s2{grid-column:1/4}
+.seat.s0{grid-column:1/4}
+.seat.s3,.seat.s1{align-self:center}
+.nm{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.seat.us .nm{color:var(--us)} .seat.them .nm{color:var(--them)}
+.mano{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--brass);color:#2a1a05;font:400 10px var(--f-display);font-style:normal}
+.bub{background:var(--ink);color:#1c2a22;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none}
+.bub.new{animation:pop .25s}
+.minis{display:flex;gap:4px;justify-content:center}
+.seat.s1 .minis,.seat.s3 .minis{display:grid;grid-template-columns:repeat(2,30px);gap:4px}
+.center{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;overflow:hidden}
+.c-lance{font-family:var(--f-display);font-size:26px;color:var(--brass);line-height:1}
+.c-stake{font-size:13px;font-weight:700;min-height:1.2em}
+.c-deck{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.recap{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:12px;width:100%;max-height:100%;overflow:auto}
+.recap li{padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.25)}
+.recap li.us{color:var(--us)} .recap li.them{color:var(--them)}
+.info{font-size:12px;color:var(--muted);background:rgba(0,0,0,.25);border-radius:999px;padding:3px 10px}
+
+/* cartas */
+.card{position:relative;background:var(--card);color:var(--card-ink);border-radius:7px;aspect-ratio:5/7.4;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:4px 2px;font-family:var(--f-display);box-shadow:0 1px 0 rgba(0,0,0,.3),0 6px 12px rgba(0,0,0,.35);min-width:0}
+.card .n{align-self:flex-start;margin-left:5px;font-size:1.1em;line-height:1}
+.card .n.b{align-self:flex-end;margin-left:0;margin-right:5px;transform:rotate(180deg)}
+.card .mid{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%}
+.card svg{width:52%;height:auto;display:block}
+.card .lab{font:700 8.5px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:#6f5c3c;min-height:10px}
+.card.oros{--su:var(--gold)} .card.copas{--su:var(--red)} .card.espadas{--su:var(--blue)} .card.bastos{--su:var(--green)}
+.hand{display:flex;justify-content:center;gap:7px;width:100%;padding-top:16px}
+.hand .card{flex:0 1 80px;font-size:clamp(15px,5vw,20px);transition:transform .15s}
+.hand.pick .card{cursor:pointer}
+.hand .card.sel{transform:translateY(-14px);outline:3px solid var(--brass)}
+.mini{width:30px;flex:none;font-size:10px;padding:2px 1px;border-radius:4px}
+.mini .n{margin-left:2px} .mini .n.b{display:none} .mini .lab{display:none} .mini svg{width:60%}
+.seat.s2 .mini{width:38px;font-size:12px}
+.back{background:repeating-linear-gradient(45deg,#7d2f2b 0 4px,#5e2220 4px 8px);border:3px solid var(--card)}
+.deal .card{animation:deal .35s both}
+.deal .card:nth-child(2){animation-delay:.07s}.deal .card:nth-child(3){animation-delay:.14s}.deal .card:nth-child(4){animation-delay:.21s}
+
+/* barra de acciones */
+.dock{background:var(--wood);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:96px;justify-content:center;border-top:3px solid var(--wood-2)}
+.say{margin:0;font-size:14px;line-height:1.3}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{flex:1 1 0;min-width:84px;min-height:44px;border:0;border-radius:12px;background:var(--brass);color:#2a1a05;font-weight:700;font-size:15px;cursor:pointer;padding:8px 10px}
+.btn:active{transform:translateY(1px)}
+.btn.alt{background:rgba(255,255,255,.12);color:var(--ink)}
+.btn.danger{background:var(--bad);color:#2b0d07}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* superposiciones */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(5,15,11,.86);display:flex;align-items:flex-end;justify-content:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sheet>div{width:100%;max-width:560px;max-height:88%;overflow:auto;background:var(--wood);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h2{font-family:var(--f-display);font-weight:400;color:var(--brass);margin:0 0 10px;font-size:22px}
+.sheet p,.sheet li{font-size:14px;line-height:1.45;margin:0 0 8px}
+.sheet ul{padding-left:18px;margin:0 0 10px}
+.sheet .btns{margin-top:12px}
+.sheet[hidden]{display:none!important}
+.over{align-items:center}
+.over>div{border-radius:18px;text-align:center}
+
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+@keyframes deal{from{transform:translateY(-30px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-height:640px){.hand .card{flex-basis:64px}.c-lance{font-size:20px}}
+
+h3{font-family:var(--f-display);font-weight:400;font-size:16px;color:var(--brass);margin:16px 0 6px}
+.join{display:flex;gap:8px}
+input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1.5px solid var(--muted);background:rgba(0,0,0,.25);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;user-select:text;-webkit-user-select:text}
+.join .btn{flex:0 0 auto}
+.netmsg{color:var(--brass);min-height:1.2em;margin:0}
+.sheet[hidden],.home[hidden]{display:none!important}
+.who{font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);opacity:.85}
+.home{position:fixed;inset:0;z-index:30;background:radial-gradient(120% 90% at 50% 30%,var(--felt) 0,var(--bg) 100%);display:flex;justify-content:center;align-items:center;overflow:auto;padding-block:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.homebox{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;margin:auto}
+.homebox .brand{font-size:56px;text-align:center}
+.homebox .tag{margin:0 0 6px;text-align:center;color:var(--muted)}
+.homebox label{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.homebox small{color:var(--muted);margin:-4px 2px 4px;line-height:1.3}
+.homebox>.btn{flex:none;width:100%}
+.lobbybox{grid-column:1/4;grid-row:1/4;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
+.lobbybox .code{font-family:var(--f-display);font-size:46px;letter-spacing:.14em;color:var(--brass);line-height:1}
+.lrow{display:flex;justify-content:space-between;gap:10px;width:100%;max-width:300px;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.28);font-size:14px}
+.lrow span{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;align-self:center}
+.lrow.us span{color:var(--us)} .lrow.them span{color:var(--them)}
+.lrow b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow b.empty{color:var(--muted);font-weight:400}
+.plist{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.prow .btn{flex:0 0 auto;min-height:36px;min-width:0}
+
+.inforow{display:flex;align-items:center;gap:8px;justify-content:center}
+.sbtn{border:1.5px solid var(--brass);background:rgba(224,169,63,.14);color:var(--brass);border-radius:999px;font-weight:700;font-size:12px;padding:3px 12px;min-height:26px;cursor:pointer}
+.timer{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.14);margin:2px 0 4px}
+.timer i{display:block;height:100%;width:100%;background:var(--brass);border-radius:3px;transition:width .2s linear}
+.timer span{position:absolute;right:0;top:-20px;font-size:12px;font-weight:700;color:var(--muted)}
+.timer.low i{background:var(--bad)} .timer.low span{color:var(--bad)}
+.signbox{display:flex;flex-direction:column;gap:4px;width:100%}
+.sign{background:var(--brass);color:#2a1a05;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:700;animation:pop .25s}
+.sign.caught{background:var(--bad);color:#2b0d07}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sgrid .btn{flex:none;min-width:0;font-size:14px;min-height:42px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));z-index:40;background:var(--ink);color:#1c2a22;border-radius:999px;padding:8px 16px;font-weight:700;font-size:13px;max-width:90vw}
+.toast[hidden]{display:none!important}
+
+.stepper{display:flex;align-items:center;justify-content:center;gap:8px}
+.stepper button{min-width:46px;min-height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer}
+.stepper b{min-width:56px;text-align:center;font-family:var(--f-display);font-weight:400;font-size:30px;color:var(--brass)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">Mus<small id="sub">a 40 piedras</small></div>
+    <div class="score">
+      <div class="team us"><div class="row"><span>Nosotros</span><b id="s0">0</b></div><div class="track"><i id="t0"></i></div></div>
+      <div class="team them"><div class="row"><span>Ellos</span><b id="s1">0</b></div><div class="track"><i id="t1"></i></div></div>
+    </div>
+    <button class="iconbtn" id="helpBtn" aria-label="Menú y reglas">≡</button>
+  </header>
+  <div class="lances" id="lances"></div>
+  <main class="table" id="table"></main>
+  <section class="dock" id="dock" aria-live="polite"></section>
+</div>
+
+<div class="home" id="home">
+  <div class="homebox">
+    <div class="brand">Mus</div>
+    <p class="tag">El mus de toda la vida, en el móvil.</p>
+    <label for="nick">Tu nombre</label>
+    <input id="nick" maxlength="14" placeholder="Cómo te ven los demás" autocomplete="off" autocapitalize="words" spellcheck="false">
+    <button class="btn" id="hQuick">Partida rápida</button>
+    <small>Te une con otros jugadores. Si no hay nadie, entra la IA.</small>
+    <button class="btn" id="hPair">Jugar en pareja</button>
+    <small>Crea un equipo con un amigo y buscad rivales juntos.</small>
+    <label for="hCode">Tengo un código</label>
+    <div class="join"><input id="hCode" maxlength="8" placeholder="Código de sala" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn alt" id="hJoin">Unirme</button></div>
+    <button class="btn alt" id="hAI">Jugar contra la IA</button>
+    <p id="homeMsg" class="netmsg"></p>
+  </div>
+</div>
+
+<div class="sheet" id="help" hidden>
+  <div>
+    <h2>Menú</h2>
+    <div class="btns"><button class="btn" id="closeHelp">Seguir jugando</button><button class="btn alt" id="toHome">Volver al inicio</button></div>
+    <div id="players" hidden>
+      <h3>Jugadores</h3>
+      <div class="plist" id="plist"></div>
+      <p class="netmsg">Si alguien se ha ido, pásalo a la IA para seguir.</p>
+    </div>
+    <h3>Reglas rápidas</h3>
+    <ul>
+      <li>Baraja de 40 cartas. Juegas con tu compañero (arriba) contra los dos rivales. Gana la primera pareja que llega a 40.</li>
+      <li>Los 3 valen como reyes y los 2 como ases. Rey, caballo y sota valen 10; el resto, su número; el as, 1.</li>
+      <li><b>Mus:</b> por turno se dice «mus» o «no hay mus». Con mus se descartan cartas y se reparten otras. Con «no hay mus» empiezan los lances.</li>
+      <li><b>Grande:</b> gana la mejor mano de cartas altas. <b>Chica:</b> la de cartas bajas.</li>
+      <li><b>Pares:</b> pareja (1), medias (2) o dúplex (3). Solo apuestan quienes tienen.</li>
+      <li><b>Juego:</b> suma 31 o más. Orden: 31, 32, 40, 37, 36, 35, 34, 33. Si nadie lo tiene, se juega al <b>punto</b>: gana quien más se acerque a 30.</li>
+      <li><b>Apuestas:</b> paso, envido (2), subir (+2), órdago (todo el juego a una carta). Si no quieres, quien apostó se lleva 1 o lo anterior.</li>
+      <li><b>Puntos:</b> grande, chica y punto valen 1 si nadie apuesta, o lo aceptado si hay envite. Pares y juego suman los de cada jugador de la pareja ganadora más lo envidado. El juego vale 2, o 3 con 31.</li>
+      <li>En empate gana quien está más cerca de la mano (la «M»).</li>
+    </ul>
+  </div>
+</div>
+<div class="sheet" id="signs" hidden>
+  <div>
+    <h2>Señas a tu compañero</h2>
+    <p>Solo lo ve tu compañero. A veces un rival puede pillar la seña.</p>
+    <div id="signList"></div>
+    <div class="btns"><button class="btn alt" id="closeSigns">Cerrar</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="sheet over" id="over" hidden><div><h2 id="overTitle"></h2><p id="overText"></p><div class="btns"><button class="btn" id="again">Nueva partida</button><button class="btn alt" id="leaveOver">Salir</button></div></div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
+
